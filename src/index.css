@@ -1,0 +1,501 @@
+@font-face {
+  font-family: 'IsaySerifUI';
+  src: url('./assets/LiberationSerif-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+
+:root {
+  --bg: #0d0e12;
+  --panel: #16181f;
+  --panel-2: #1e2029;
+  --line: #2a2d38;
+  --text: #ecebe6;
+  --muted: #9a9caa;
+  --yellow: #ffd600;
+  --yellow-ink: #1a1600;
+  --navy: #33496f;
+  --danger: #ff8a7a;
+  --radius: 14px;
+  --serif: 'IsaySerifUI', 'Times New Roman', Times, serif;
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 20px 16px 48px;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.logo {
+  border-radius: 10px;
+  flex: none;
+}
+
+.brand {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(1.25rem, 4.6vw, 1.75rem);
+  color: var(--yellow);
+  letter-spacing: -0.01em;
+  transform: scaleX(0.92);
+  transform-origin: left center;
+  text-shadow: 0 3px 14px rgba(0, 0, 0, 0.55);
+  overflow-wrap: anywhere;
+}
+
+.layout {
+  display: grid;
+  gap: 20px;
+}
+
+@media (min-width: 860px) {
+  .layout {
+    grid-template-columns: minmax(300px, 380px) 1fr;
+    align-items: start;
+  }
+  .preview {
+    position: sticky;
+    top: 20px;
+  }
+}
+
+/* On phones the preview comes first, controls under it */
+@media (max-width: 859px) {
+  .preview {
+    order: -1;
+  }
+}
+
+.controls {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px;
+  display: grid;
+  gap: 18px;
+}
+
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 180px;
+  padding: 24px;
+  text-align: center;
+  border: 1.5px dashed var(--line);
+  border-radius: 12px;
+  background: var(--panel-2);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.drop:hover,
+.drop.is-drag,
+.drop:focus-within {
+  border-color: var(--yellow);
+  background: #222430;
+}
+
+.drop-title {
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  color: var(--yellow);
+}
+
+.drop-sub {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+}
+
+.label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.caption {
+  width: 100%;
+  resize: vertical;
+  min-height: 84px;
+  padding: 12px 14px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  line-height: 1.3;
+  color: var(--yellow);
+}
+
+.caption::placeholder {
+  color: #6d6a55;
+}
+
+.caption:focus,
+.chip:focus-visible,
+.btn:focus-visible,
+.link:focus-visible,
+.toggle input:focus-visible,
+input[type='range']:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 2px;
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.chip:hover {
+  border-color: #3d4150;
+}
+
+.chip.is-on {
+  background: var(--yellow);
+  border-color: var(--yellow);
+  color: var(--yellow-ink);
+  font-weight: 600;
+}
+
+.auto-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.link {
+  background: none;
+  border: 0;
+  padding: 6px 0;
+  color: var(--yellow);
+  cursor: pointer;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.link:disabled {
+  color: var(--muted);
+  cursor: default;
+  text-decoration: none;
+}
+
+input[type='range'] {
+  width: 100%;
+  accent-color: var(--yellow);
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.toggle input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--yellow);
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 10px;
+}
+
+.btn {
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: #3d4150;
+}
+
+.btn.primary {
+  background: var(--yellow);
+  border-color: var(--yellow);
+  color: var(--yellow-ink);
+}
+
+.btn.primary:hover:not(:disabled) {
+  background: #ffe033;
+}
+
+.btn.ghost {
+  background: transparent;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.privacy {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+
+.notice {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 214, 0, 0.1);
+  color: var(--yellow);
+  font-size: 0.9rem;
+}
+
+.error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 138, 122, 0.1);
+  color: var(--danger);
+  font-size: 0.9rem;
+}
+
+.preview {
+  display: grid;
+  gap: 8px;
+}
+
+.frame {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+.frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.frame.is-busy::after {
+  content: '';
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--yellow);
+  animation: pulse 0.9s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.empty {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  background: radial-gradient(circle at 50% 40%, #242838, #12131a 70%);
+}
+
+.empty-text {
+  font-family: var(--serif);
+  color: var(--yellow);
+  font-size: clamp(1.4rem, 5vw, 2.2rem);
+  transform: scaleX(0.86);
+  text-shadow: 0 8px 22px rgba(0, 0, 0, 0.7);
+  filter: blur(0.4px);
+}
+
+.meta {
+  margin: 0;
+  text-align: right;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* ---------- Motion ----------
+   One-shot entrances only, opacity + transform, so they stay smooth on low-end phones.
+   Elements set their stagger with the --d custom property. */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes fade-down {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes photo-in {
+  from {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes word-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.4em);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+
+.fade-in {
+  animation: fade-in 0.4s ease-out var(--d, 0ms) both;
+}
+
+.fade-up {
+  animation: fade-up 0.5s var(--ease-out) var(--d, 0ms) both;
+}
+
+.fade-down {
+  animation: fade-down 0.5s var(--ease-out) both;
+}
+
+.photo-in {
+  animation: photo-in 0.6s var(--ease-out) both;
+}
+
+.pop-in {
+  animation: pop-in 0.3s var(--ease-out) both;
+}
+
+.empty-text .word {
+  display: inline-block;
+  margin-right: 0.25em;
+  animation: word-in 0.55s var(--ease-out) var(--d, 0ms) both;
+}
+
+.empty-text .word:last-child {
+  margin-right: 0;
+}
+
+/* Little press feedback on everything tappable */
+.btn,
+.chip {
+  transition: transform 0.12s ease-out, background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.btn:active:not(:disabled),
+.chip:active {
+  transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame.is-busy::after,
+  .fade-in,
+  .fade-up,
+  .fade-down,
+  .photo-in,
+  .pop-in,
+  .empty-text .word {
+    animation: none;
+  }
+  .btn:active:not(:disabled),
+  .chip:active {
+    transform: none;
+  }
+}
