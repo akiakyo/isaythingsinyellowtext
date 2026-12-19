@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from 'react';
 import logo from './assets/logo.png';
 import { loadFont, renderCaption, type FixedPlacement, type Placement } from './lib/render';
-import { inClaudeArtifact, prepareSave, saveImage } from './lib/save';
+import { canCopyImage, copyImage, inClaudeArtifact, prepareSave, saveImage } from './lib/save';
 import { blobFromSrc, imageSrcFrom, PasteError, readClipboardImage } from './lib/input/clipboard';
 
 const PLACEMENTS: { id: Placement; label: string }[] = [
@@ -64,6 +64,8 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   // bumps on every new photo so the preview fades in once per photo, not on every re-render while typing
   const [photoKey, setPhotoKey] = useState(0);
+  const [copied, setCopied] = useState(false);
+  const canCopy = useMemo(canCopyImage, []);
 
   const bitmapRef = useRef<ImageBitmap | null>(null);
   const urlRef = useRef<string | null>(null);
@@ -223,6 +225,20 @@ export default function App() {
       setError('Saving is not available here. Long-press or right-click the preview to save it.');
   };
 
+  // copying keeps the photo on the page, so the caption can still be tweaked and copied again
+  const copy = async () => {
+    const blob = blobRef.current;
+    if (!blob) return;
+    setError(null);
+    if (await copyImage(blob)) {
+      setCopied(true);
+      setNotice('Copied. Paste it into Facebook with Ctrl+V, or long-press and Paste.');
+      window.setTimeout(() => setCopied(false), 2000);
+    } else {
+      setError("Couldn't copy the image here. Use Save Image instead.");
+    }
+  };
+
   const share = async () => {
     const blob = blobRef.current;
     if (!blob) return;
@@ -355,8 +371,13 @@ export default function App() {
 
               <div className="actions fade-up" style={delay(240)}>
                 <button type="button" className="btn primary" onClick={() => void save()} disabled={!resultUrl || busy}>
-                  Save image
+                  Save Image
                 </button>
+                {canCopy && (
+                  <button type="button" className="btn" onClick={() => void copy()} disabled={!resultUrl || busy}>
+                    {copied ? 'Copied!' : 'Copy Image'}
+                  </button>
+                )}
                 {canShare && (
                   <button type="button" className="btn" onClick={() => void share()} disabled={!resultUrl || busy}>
                     Share

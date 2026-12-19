@@ -50,3 +50,37 @@ export async function saveImage(blob: Blob, filename: string): Promise<SaveOutco
   window.setTimeout(() => URL.revokeObjectURL(url), 4000);
   return 'saved';
 }
+
+/** True when this browser can put an image on the clipboard. */
+export const canCopyImage = (): boolean =>
+  typeof ClipboardItem !== 'undefined' && typeof navigator.clipboard?.write === 'function';
+
+/** Browsers only accept PNG images on the clipboard, so the JPEG is redrawn as a PNG. */
+async function toPng(blob: Blob): Promise<Blob> {
+  const bmp = await createImageBitmap(blob);
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = bmp.width;
+    canvas.height = bmp.height;
+    canvas.getContext('2d')!.drawImage(bmp, 0, 0);
+    return await new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('png'))), 'image/png'),
+    );
+  } finally {
+    bmp.close();
+  }
+}
+
+/**
+ * Copies the finished image so it can be pasted into Facebook, Messenger and so on.
+ * The PNG is handed over as a promise so Safari still counts it as part of the tap.
+ */
+export async function copyImage(blob: Blob): Promise<boolean> {
+  if (!canCopyImage()) return false;
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': toPng(blob) })]);
+    return true;
+  } catch {
+    return false;
+  }
+}
