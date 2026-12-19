@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import logo from './assets/logo.png';
 import { loadFont, renderCaption, type FixedPlacement, type Placement } from './lib/render';
 import { inClaudeArtifact, prepareSave, saveImage } from './lib/save';
+import { blobFromSrc, imageSrcFrom, PasteError, readClipboardImage } from './lib/input/clipboard';
 
 const PLACEMENTS: { id: Placement; label: string }[] = [
   { id: 'auto', label: 'Auto' },
@@ -105,7 +106,7 @@ export default function App() {
   );
 
   const loadFile = useCallback(
-    async (file: File | null | undefined) => {
+    async (file: Blob | null | undefined) => {
       if (!file) return;
       if (!file.type.startsWith('image/')) {
         setError('That file is not an image.');
@@ -132,18 +133,50 @@ export default function App() {
     [dropResult],
   );
 
-  // Paste an image from the clipboard
+  const loadFromSrc = useCallback(
+    async (src: string) => {
+      setError(null);
+      try {
+        await loadFile(await blobFromSrc(src));
+      } catch (e) {
+        setError(e instanceof PasteError ? e.message : "Couldn't paste that image.");
+      }
+    },
+    [loadFile],
+  );
+
+  // Paste an image from the clipboard (Ctrl+V / ⌘V anywhere on the page)
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
-      const item = Array.from(e.clipboardData?.items ?? []).find((i) => i.type.startsWith('image/'));
+      const data = e.clipboardData;
+      const item = Array.from(data?.items ?? []).find((i) => i.type.startsWith('image/'));
       if (item) {
         e.preventDefault();
         void loadFile(item.getAsFile());
+        return;
+      }
+      // a pasted link or HTML is only treated as an image outside text fields,
+      // so pasting a link into the caption still types it
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('input, textarea, [contenteditable]')) return;
+      const src = imageSrcFrom(data?.getData('text/html') ?? '', data?.getData('text/plain') ?? '');
+      if (src) {
+        e.preventDefault();
+        void loadFromSrc(src);
       }
     };
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
-  }, [loadFile]);
+  }, [loadFile, loadFromSrc]);
+
+  const pasteButton = async () => {
+    setError(null);
+    try {
+      await loadFile(await readClipboardImage());
+    } catch (e) {
+      setError(e instanceof PasteError ? e.message : "Couldn't paste that image.");
+    }
+  };
 
   // Re-render whenever something changes
   useEffect(() => {
@@ -218,6 +251,7 @@ export default function App() {
       <main className="layout">
         <section className="controls fade-up" style={delay(80)} aria-label="Make your image">
           {!bitmap ? (
+            <>
             <label
               className={`drop fade-up${dragging ? ' is-drag' : ''}`}
               onDragOver={(e) => {
@@ -237,6 +271,10 @@ export default function App() {
               <span className="drop-title">Choose a photo</span>
               <span className="drop-sub">or drop / paste it here</span>
             </label>
+            <button type="button" className="btn fade-up" style={delay(60)} onClick={() => void pasteButton()}>
+              Paste Image
+            </button>
+            </>
           ) : (
             <>
               <div className="field fade-up" style={delay(0)}>
