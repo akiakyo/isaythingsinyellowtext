@@ -62,7 +62,7 @@ export function ArtControls(props: Props) {
                 aria-label={p.label}
               />
               <span
-                className={`pick-art pick-color${p.edge ? ' has-edge' : ''}`}
+                className={`pick-art pick-color${p.edge ? ` has-${p.edge}` : ''}`}
                 style={{ background: css(p.bg), color: css(p.text) }}
                 aria-hidden="true"
               >

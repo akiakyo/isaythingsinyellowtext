@@ -109,7 +109,7 @@ export async function renderArt(input: ArtInput, size = PREVIEW_SIZE, lossless =
     color: palette.bg,
     strength: 0.6,
     text: letters
-      ? { alpha: letters.alpha, px: letters.px, style: input.texture, color: palette.text, edge: !!palette.edge }
+      ? { alpha: letters.alpha, px: letters.px, style: input.texture, color: palette.text, edge: palette.edge }
       : undefined,
   });
   const height = input.square ? size : artHeight(size);
@@ -146,6 +146,6 @@ export async function textureThumb(style: ArtStyle, palette: Palette): Promise<P
     style: null,
     color: palette.bg,
     strength: 1,
-    text: { alpha: sampleLetter(THUMB_SIZE, span, px), px, style, color: palette.text, edge: !!palette.edge },
+    text: { alpha: sampleLetter(THUMB_SIZE, span, px), px, style, color: palette.text, edge: palette.edge },
   });
 }

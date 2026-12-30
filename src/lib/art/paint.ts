@@ -1,6 +1,6 @@
 import { FIELDS, oilFlow, tileAt } from './fields';
 import { blobs, clamp, grain, hash, sample, smooth, T1, T2 } from './noise';
-import { RAMPS, type ArtColor, type ArtStyle, type Ramp, type Rgb } from './styles';
+import { RAMPS, type ArtColor, type ArtStyle, type Edge, type Ramp, type Rgb } from './styles';
 
 /** Plain pixel work, no canvas, so it runs in a worker. */
 
@@ -11,8 +11,8 @@ export interface TextLayer {
   px: number;
   style: ArtStyle;
   color: ArtColor;
-  /** Draws a blue edge around the letters. */
-  edge: boolean;
+  /** Blue around the letters, for colors that are too close to each other. */
+  edge?: Edge;
 }
 
 export interface PaintJob {
@@ -199,7 +199,16 @@ function paintText(out: Float32Array, job: PaintJob, text: TextLayer) {
       if (a > 0.01) for (let j = 0; j < 3; j++) out[(y * n + x) * 3 + j] += (under[j] - out[(y * n + x) * 3 + j]) * a;
     }
   }
-  if (text.edge) {
+  if (text.edge === 'soft') {
+    const wide = blur(mask, n, px * 0.075 * k);
+    const tight = blur(mask, n, px * 0.022 * k);
+    const blue = RAMPS.blue.base;
+    const down = Math.round(px * 0.025 * k);
+    for (let i = down * n; i < mask.length; i++) {
+      const a = Math.min(0.62, wide[i - down * n] * 0.9 + tight[i - down * n] * 0.5);
+      if (a > 0.004) for (let j = 0; j < 3; j++) out[i * 3 + j] += (blue[j] - out[i * 3 + j]) * a;
+    }
+  } else if (text.edge === 'line') {
     const wide = blur(mask, n, px * 0.03 * k);
     const blue = RAMPS.blue.dark;
     for (let i = 0; i < mask.length; i++) {

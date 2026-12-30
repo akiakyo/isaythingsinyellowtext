@@ -37,13 +37,15 @@ export const LETTERINGS = [
 ] as const;
 export type Lettering = (typeof LETTERINGS)[number]['id'];
 
+export type Edge = 'line' | 'soft';
+
 export interface Palette {
   id: string;
   bg: ArtColor;
   text: ArtColor;
   label: string;
-  /** Yellow and white are too close to read on each other, so these pairs get a blue edge. */
-  edge?: boolean;
+  /** Yellow and white are too close to read on each other, so these pairs get a blue outline or a soft blue shadow. */
+  edge?: Edge;
 }
 
 export const PALETTES: Palette[] = [
@@ -51,6 +53,7 @@ export const PALETTES: Palette[] = [
   { id: 'blue-white', bg: 'blue', text: 'white', label: 'White on blue' },
   { id: 'yellow-blue', bg: 'yellow', text: 'blue', label: 'Blue on yellow' },
   { id: 'white-blue', bg: 'white', text: 'blue', label: 'Blue on white' },
-  { id: 'white-yellow', bg: 'white', text: 'yellow', label: 'Yellow on white', edge: true },
-  { id: 'yellow-white', bg: 'yellow', text: 'white', label: 'White on yellow', edge: true },
+  { id: 'white-yellow-soft', bg: 'white', text: 'yellow', label: 'Yellow on white', edge: 'soft' },
+  { id: 'white-yellow', bg: 'white', text: 'yellow', label: 'Yellow on white, outlined', edge: 'line' },
+  { id: 'yellow-white', bg: 'yellow', text: 'white', label: 'White on yellow, outlined', edge: 'line' },
 ];
