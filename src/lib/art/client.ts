@@ -1,7 +1,7 @@
 import type { FixedPlacement } from '../render';
 import type { PaintJob } from './paint';
-import type { ArtColor, ArtStyle, Palette } from './styles';
-import { letterMask, loadArtFont, sampleLetter } from './text';
+import type { ArtColor, ArtStyle, Lettering, Palette } from './styles';
+import { drawEmoji, letterMask, loadArtFont, sampleLetter, type Emoji } from './text';
 
 /** Sends paint jobs to a worker so typing stays smooth. Paints on the page itself if workers are blocked. */
 
@@ -52,12 +52,15 @@ const paint = makePainter();
 /** The wall, the small previews and the full-size copy, apart so they never hold up your picture. */
 const paintExtras = makePainter();
 
-async function toBlob(pixels: Pixels, size: number, type: string, quality?: number, height = size): Promise<Blob> {
+async function toBlob(pixels: Pixels, size: number, type: string, quality?: number, height = size, emoji: Emoji[] = []): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = height;
   // painted as a square, then trimmed evenly at the top and bottom
-  canvas.getContext('2d')!.putImageData(new ImageData(pixels, size, size), 0, (height - size) / 2);
+  const ctx = canvas.getContext('2d')!;
+  const shift = (height - size) / 2;
+  ctx.putImageData(new ImageData(pixels, size, size), 0, shift);
+  drawEmoji(ctx, emoji, size, shift);
   try {
     return await new Promise<Blob>((resolve, reject) =>
       canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Export failed'))), type, quality),
@@ -79,6 +82,7 @@ export interface ArtInput {
   palette: Palette;
   background: ArtStyle;
   texture: ArtStyle;
+  lettering: Lettering;
   /** The example on the photo tab is 1:1, like the photos. */
   square?: boolean;
 }
@@ -86,7 +90,7 @@ export interface ArtInput {
 export async function renderArt(input: ArtInput, size = PREVIEW_SIZE, lossless = false): Promise<Blob> {
   await loadArtFont();
   const { palette } = input;
-  const letters = input.text.trim() ? letterMask(input.text, input.placement, size) : null;
+  const letters = input.text.trim() ? letterMask(input.text, input.placement, input.lettering, size) : null;
   const pixels = await (lossless ? paintExtras : paint)({
     size,
     span: 1080,
@@ -95,13 +99,13 @@ export async function renderArt(input: ArtInput, size = PREVIEW_SIZE, lossless =
     color: palette.bg,
     strength: 0.6,
     text: letters
-      ? { ...letters, style: input.texture, color: palette.text, edge: !!palette.edge }
+      ? { alpha: letters.alpha, px: letters.px, style: input.texture, color: palette.text, edge: !!palette.edge }
       : undefined,
   });
   const height = input.square ? size : artHeight(size);
   return lossless
-    ? toBlob(pixels, size, 'image/png', undefined, height)
-    : toBlob(pixels, size, 'image/jpeg', 0.92, height);
+    ? toBlob(pixels, size, 'image/png', undefined, height, letters?.emoji)
+    : toBlob(pixels, size, 'image/jpeg', 0.92, height, letters?.emoji);
 }
 
 /** The painted wall behind the site: always blue, and calm enough to read on. */

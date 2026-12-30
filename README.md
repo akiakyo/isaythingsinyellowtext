@@ -42,4 +42,4 @@ To tweak the look, change the constants at the top of `render.ts` (`CONDENSE`, `
 
 ## Font
 
-Art lettering uses Tinos Bold (`@fontsource/tinos`), the bold cut of the same Times-metric design. Liberation Serif is metric-compatible with Times New Roman and licensed under the SIL Open Font License 1.1. See `src/assets/LiberationSerif-LICENSE.txt` and `src/assets/Tinos-LICENSE.txt`.
+Art lettering is handwritten in Coming Soon (`@fontsource/coming-soon`, Apache License 2.0, see `src/assets/ComingSoon-LICENSE.txt`), with every letter tilted and sized a little differently. The Typed option uses Tinos Bold (`@fontsource/tinos`), the bold cut of the same Times-metric design. Liberation Serif is metric-compatible with Times New Roman and licensed under the SIL Open Font License 1.1. See `src/assets/LiberationSerif-LICENSE.txt` and `src/assets/Tinos-LICENSE.txt`.

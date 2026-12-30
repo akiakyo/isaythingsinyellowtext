@@ -1,3 +1,21 @@
+@font-face {
+  font-family: 'IsayHandUI';
+  src: url('@fontsource/coming-soon/files/coming-soon-latin-400-normal.woff2') format('woff2');
+  font-display: swap;
+}
+
+/* each choice is written in its own lettering */
+.lettering-hand {
+  font-family: 'IsayHandUI', cursive;
+  font-size: 1.125rem;
+}
+
+.lettering-serif {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 1.125rem;
+}
+
 .picks {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

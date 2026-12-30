@@ -5,7 +5,7 @@ import { canCopyImage, copyImage, inClaudeArtifact, prepareSave, saveImage } fro
 import { ArtControls, type Texture } from './components/art/ArtControls';
 import { Backdrop } from './components/shared/Backdrop';
 import { artHeight, HD_SIZE, PREVIEW_SIZE, renderArt } from './lib/art/client';
-import { PALETTES, type ArtStyle } from './lib/art/styles';
+import { PALETTES, type ArtStyle, type Lettering } from './lib/art/styles';
 import { blobFromSrc, imageSrcFrom, PasteError, readClipboardImage } from './lib/input/clipboard';
 
 const PLACEMENTS: { id: Placement; label: string }[] = [
@@ -84,6 +84,7 @@ export default function App() {
   const [palette, setPalette] = useState(PALETTES[0]);
   const [background, setBackground] = useState<ArtStyle>('oil');
   const [texture, setTexture] = useState<Texture>('match');
+  const [lettering, setLettering] = useState<Lettering>('hand');
   const [working, setWorking] = useState<'save' | 'copy' | null>(null);
   // changes when a different picture (not just different words) is ready, which replays the painting-in
   const [paintKey, setPaintKey] = useState('');
@@ -217,8 +218,9 @@ export default function App() {
       palette,
       background,
       texture: texture === 'match' ? background : texture,
+      lettering,
     }),
-    [spot, palette, background, texture],
+    [spot, palette, background, texture, lettering],
   );
 
   // Re-render whenever something changes
@@ -232,7 +234,7 @@ export default function App() {
       const photo = !isArt && bitmap;
       const job = photo
         ? renderCaption({ bitmap: photo, text, placement, cropPos, hd, shuffle })
-        : renderArt(isArt ? artInput(text.trim() ? text : EXAMPLE) : { ...artInput(EXAMPLE), placement: 'center', square: true }, EXAMPLE_SIZE);
+        : renderArt(isArt ? artInput(text.trim() ? text : EXAMPLE) : { ...artInput(EXAMPLE), placement: 'center', lettering: 'serif', square: true }, EXAMPLE_SIZE);
       lastRender.current = job;
       try {
         const out = await job;
@@ -245,7 +247,7 @@ export default function App() {
         setResultUrl(url);
         setChosen(out instanceof Blob ? null : out.placement);
         setSize(out instanceof Blob ? (hd ? HD_SIZE : PREVIEW_SIZE) : out.size);
-        setPaintKey(photo ? `photo-${photoKey}` : [palette.id, background, texture].join());
+        setPaintKey(photo ? `photo-${photoKey}` : [palette.id, background, texture, lettering].join());
         setError(null);
       } catch {
         if (run === runRef.current) setError("Couldn't make the image. Try again, or pick another photo or style.");
@@ -254,7 +256,7 @@ export default function App() {
       }
     }, 120);
     return () => window.clearTimeout(timer);
-  }, [isArt, bitmap, photoKey, text, placement, cropPos, hd, shuffle, artInput, palette, background, texture]);
+  }, [isArt, bitmap, photoKey, text, placement, cropPos, hd, shuffle, artInput, palette, background, texture, lettering]);
 
   // Free memory if the page is closed
   useEffect(() => {
@@ -487,9 +489,11 @@ export default function App() {
                   palette={palette}
                   background={background}
                   texture={texture}
+                  lettering={lettering}
                   onPalette={setPalette}
                   onBackground={setBackground}
                   onTexture={setTexture}
+                  onLettering={setLettering}
                 />
               )}
 

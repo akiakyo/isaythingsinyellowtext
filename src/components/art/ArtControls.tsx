@@ -1,4 +1,13 @@
-import { ART_STYLES, PALETTES, RAMPS, type ArtColor, type ArtStyle, type Palette } from '../../lib/art/styles';
+import {
+  ART_STYLES,
+  LETTERINGS,
+  PALETTES,
+  RAMPS,
+  type ArtColor,
+  type ArtStyle,
+  type Lettering,
+  type Palette,
+} from '../../lib/art/styles';
 import { ArtThumb } from './ArtThumb';
 import './styles/art-controls.css';
 
@@ -8,16 +17,37 @@ interface Props {
   palette: Palette;
   background: ArtStyle;
   texture: Texture;
+  lettering: Lettering;
   onPalette: (p: Palette) => void;
   onBackground: (s: ArtStyle) => void;
   onTexture: (t: Texture) => void;
+  onLettering: (l: Lettering) => void;
 }
 
 const css = (c: ArtColor) => `rgb(${RAMPS[c].base.join()})`;
 
-export function ArtControls({ palette, background, texture, onPalette, onBackground, onTexture }: Props) {
+export function ArtControls(props: Props) {
+  const { palette, background, texture, lettering, onPalette, onBackground, onTexture, onLettering } = props;
   return (
     <>
+      <fieldset className="field">
+        <legend className="label">Lettering</legend>
+        <div className="chips">
+          {LETTERINGS.map((l) => (
+            <label key={l.id} className={`chip lettering-${l.id}`}>
+              <input
+                type="radio"
+                name="lettering"
+                className="sr-only"
+                checked={lettering === l.id}
+                onChange={() => onLettering(l.id)}
+              />
+              <span>{l.label}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
       <fieldset className="field">
         <legend className="label">Colors</legend>
         <div className="picks picks-colors">

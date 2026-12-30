@@ -31,6 +31,12 @@ export const RAMPS: Record<ArtColor, Ramp> = {
   white: { shadow: [126, 144, 176], dark: [207, 217, 233], base: [243, 246, 250], light: [255, 255, 255] },
 };
 
+export const LETTERINGS = [
+  { id: 'hand', label: 'Handwritten' },
+  { id: 'serif', label: 'Typed' },
+] as const;
+export type Lettering = (typeof LETTERINGS)[number]['id'];
+
 export interface Palette {
   id: string;
   bg: ArtColor;
