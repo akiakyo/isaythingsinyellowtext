@@ -9,6 +9,8 @@ const LOGO = 30;
 const GAP = 8;
 /** From the bottom edge of the picture to the middle of the line. */
 const UP = 42;
+/** Faint, so the words stay the main thing (aky, 2026-12-31). */
+const OPACITY = 0.5;
 
 let logoPromise: Promise<HTMLImageElement | null> | null = null;
 function loadLogo() {
@@ -28,14 +30,18 @@ function loadLogo() {
 
 export async function drawWatermark(canvas: HTMLCanvasElement, palette: Palette, lettering: Lettering) {
   const logo = await loadLogo();
-  const ctx = canvas.getContext('2d')!;
+  // drawn solid on its own sheet, then faded once, so overlapping strokes don't show
+  const sheet = document.createElement('canvas');
+  sheet.width = canvas.width;
+  sheet.height = Math.ceil((canvas.width / 1080) * UP * 2);
+  const ctx = sheet.getContext('2d')!;
   const k = canvas.width / 1080;
   ctx.save();
   ctx.scale(k, k);
   ctx.font = font(PX, lettering);
   const lead = logo ? LOGO + GAP : 0;
   const x = (1080 - lead - ctx.measureText(WORDS).width) / 2;
-  const y = canvas.height / k - UP;
+  const y = UP;
   if (logo) {
     ctx.imageSmoothingQuality = 'high';
     ctx.beginPath();
@@ -55,4 +61,11 @@ export async function drawWatermark(canvas: HTMLCanvasElement, palette: Palette,
     ctx.strokeText(WORDS, x + lead, y + PX * 0.3);
   }
   ctx.restore();
+
+  const out = canvas.getContext('2d')!;
+  out.save();
+  out.globalAlpha = OPACITY;
+  out.drawImage(sheet, 0, canvas.height - sheet.height);
+  out.restore();
+  sheet.width = sheet.height = 0;
 }
