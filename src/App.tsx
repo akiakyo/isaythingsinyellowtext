@@ -333,7 +333,9 @@ export default function App() {
     setWorking(null);
     if (ok) {
       setCopied(true);
-      setNotice('Copied in full quality. Paste it into Facebook with Ctrl+V, or long-press and Paste.');
+      // the real size of what was copied, since a phone low on memory falls back to a smaller one
+      const { width, height } = await createImageBitmap(await full);
+      setNotice(`Copied at ${width} × ${height}. Paste it into Facebook with Ctrl+V, or long-press and Paste.`);
       window.setTimeout(() => setCopied(false), 2000);
     } else {
       setError("Couldn't copy the image here. Use Save Image instead.");
