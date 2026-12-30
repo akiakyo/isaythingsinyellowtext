@@ -1,5 +1,5 @@
 import { paintLetters } from './art/client';
-import { PALETTES, type ArtStyle } from './art/styles';
+import type { ArtStyle } from './art/styles';
 import { loadArtFont } from './art/text';
 import { drawWatermark } from './art/watermark';
 import fontUrl from '../assets/LiberationSerif-Regular.ttf';
@@ -404,8 +404,7 @@ export async function renderCaption(input: RenderInput): Promise<RenderOutput> {
     free(sh, shBlur, tight);
   }
 
-  // signed in white, so it stays apart from the yellow words (aky, 2026-12-31)
-  await drawWatermark(base, PALETTES.find((p) => p.text === 'white')!, 'serif', true);
+  await drawWatermark(base);
 
   const blob = await new Promise<Blob>((resolve, reject) =>
     base.toBlob((b) => (b ? resolve(b) : reject(new Error('Export failed'))), input.lossless ? 'image/png' : 'image/jpeg', texture ? TEXTURE_QUALITY : JPEG_QUALITY),

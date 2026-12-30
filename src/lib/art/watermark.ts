@@ -1,5 +1,5 @@
 import logoUrl from '../../assets/logo.png';
-import { RAMPS, type Lettering, type Palette } from './styles';
+import { RAMPS } from './styles';
 import { font } from './text';
 
 /** The small signature at the bottom. The logo is the "i", so it reads "i say things in yellow text" (aky, 2026-12-31). */
@@ -28,7 +28,7 @@ function loadLogo() {
   return logoPromise;
 }
 
-export async function drawWatermark(canvas: HTMLCanvasElement, palette: Palette, lettering: Lettering, onPhoto = false) {
+export async function drawWatermark(canvas: HTMLCanvasElement) {
   const logo = await loadLogo();
   // drawn solid on its own sheet, then faded once, so overlapping strokes don't show
   const sheet = document.createElement('canvas');
@@ -38,7 +38,7 @@ export async function drawWatermark(canvas: HTMLCanvasElement, palette: Palette,
   const k = canvas.width / 1080;
   ctx.save();
   ctx.scale(k, k);
-  ctx.font = font(PX, lettering);
+  ctx.font = font(PX);
   const lead = logo ? LOGO + GAP : 0;
   const x = (1080 - lead - ctx.measureText(WORDS).width) / 2;
   const y = UP;
@@ -51,23 +51,13 @@ export async function drawWatermark(canvas: HTMLCanvasElement, palette: Palette,
     ctx.drawImage(logo, x, y - LOGO / 2, LOGO, LOGO);
     ctx.restore();
   }
-  // yellow and white can't be read on each other this small, so those pairs sign in blue
-  ctx.fillStyle = ctx.strokeStyle = `rgb(${RAMPS[palette.edge ? 'blue' : palette.text].base.join()})`;
-  if (onPhoto) {
-    // photos can be any color back there
-    ctx.shadowColor = 'rgb(15 15 25 / 0.9)';
-    ctx.shadowBlur = 5 * k;
-    ctx.shadowOffsetY = k;
-    // drawn a few times to build up the shadow, or white disappears on a bright photo
-    for (let i = 0; i < 3; i++) ctx.fillText(WORDS, x + lead, y + PX * 0.3);
-  }
-  ctx.fillText(WORDS, x + lead, y + PX * 0.3);
-  if (lettering === 'hand') {
-    // the pen is too thin at this size on a busy background
-    ctx.lineWidth = 0.7;
-    ctx.lineJoin = 'round';
-    ctx.strokeText(WORDS, x + lead, y + PX * 0.3);
-  }
+  // white on every picture, whatever its colors (aky, 2026-12-31)
+  ctx.fillStyle = `rgb(${RAMPS.white.base.join()})`;
+  ctx.shadowColor = 'rgb(15 15 25 / 0.9)';
+  ctx.shadowBlur = 5 * k;
+  ctx.shadowOffsetY = k;
+  // drawn a few times to build up the shadow, or white disappears on a bright picture
+  for (let i = 0; i < 4; i++) ctx.fillText(WORDS, x + lead, y + PX * 0.3);
   ctx.restore();
 
   const out = canvas.getContext('2d')!;

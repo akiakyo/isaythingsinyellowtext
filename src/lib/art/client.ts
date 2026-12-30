@@ -114,9 +114,7 @@ export async function renderArt(input: ArtInput, size = PREVIEW_SIZE, lossless =
       : undefined,
   });
   const height = input.square ? size : artHeight(size);
-  const sign = input.square
-    ? undefined
-    : (canvas: HTMLCanvasElement) => drawWatermark(canvas, palette, input.lettering);
+  const sign = input.square ? undefined : drawWatermark;
   return lossless
     ? toBlob(pixels, size, 'image/png', undefined, height, letters?.emoji, sign)
     : toBlob(pixels, size, 'image/jpeg', 0.92, height, letters?.emoji, sign);
@@ -150,7 +148,7 @@ export async function renderConvo(input: ConvoInput, size = PREVIEW_SIZE, lossle
   const height = Math.round((layout.height * size) / 1080);
   const finish = async (canvas: HTMLCanvasElement) => {
     drawConvo(canvas, layout, palette, lettering);
-    await drawWatermark(canvas, palette, lettering);
+    await drawWatermark(canvas);
   };
   const blob = lossless
     ? await toBlob(pixels, size, 'image/png', undefined, height, [], finish)
