@@ -404,7 +404,8 @@ export async function renderCaption(input: RenderInput): Promise<RenderOutput> {
     free(sh, shBlur, tight);
   }
 
-  await drawWatermark(base, PALETTES[0], 'serif', true);
+  // signed in white, so it stays apart from the yellow words (aky, 2026-12-31)
+  await drawWatermark(base, PALETTES.find((p) => p.text === 'white')!, 'serif', true);
 
   const blob = await new Promise<Blob>((resolve, reject) =>
     base.toBlob((b) => (b ? resolve(b) : reject(new Error('Export failed'))), input.lossless ? 'image/png' : 'image/jpeg', texture ? TEXTURE_QUALITY : JPEG_QUALITY),

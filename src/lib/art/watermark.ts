@@ -58,6 +58,8 @@ export async function drawWatermark(canvas: HTMLCanvasElement, palette: Palette,
     ctx.shadowColor = 'rgb(15 15 25 / 0.9)';
     ctx.shadowBlur = 5 * k;
     ctx.shadowOffsetY = k;
+    // drawn a few times to build up the shadow, or white disappears on a bright photo
+    for (let i = 0; i < 3; i++) ctx.fillText(WORDS, x + lead, y + PX * 0.3);
   }
   ctx.fillText(WORDS, x + lead, y + PX * 0.3);
   if (lettering === 'hand') {
