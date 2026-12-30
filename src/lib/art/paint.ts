@@ -13,6 +13,8 @@ export interface TextLayer {
   color: ArtColor;
   /** Blue around the letters, for colors that are too close to each other. */
   edge?: Edge;
+  /** Least coverage inside the shape, for things with words on top of them. */
+  solid?: number;
 }
 
 export interface PaintJob {
@@ -325,6 +327,7 @@ function paintText(out: Float32Array, job: PaintJob, text: TextLayer) {
           break;
         }
       }
+      if (text.solid) m = Math.max(m, mask[i] * text.solid);
       if (m > 0.004) shade(out, i * 3, ramp, t, Math.min(1, m));
     }
   }

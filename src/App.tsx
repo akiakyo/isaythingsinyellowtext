@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import logo from './assets/logo.png';
 import { loadFont, renderCaption, type FixedPlacement, type Placement } from './lib/render';
 import { canCopyImage, copyImage, inClaudeArtifact, prepareSave, saveImage } from './lib/save';
+import { ConvoEditor, newRow, type Row } from './components/convo/ConvoEditor';
 import { ArtControls, type Texture } from './components/art/ArtControls';
 import { Backdrop } from './components/shared/Backdrop';
-import { artHeight, HD_SIZE, PREVIEW_SIZE, renderArt } from './lib/art/client';
+import { artHeight, HD_SIZE, PREVIEW_SIZE, renderArt, renderConvo } from './lib/art/client';
+import type { Message } from './lib/art/convo';
 import { PALETTES, type ArtStyle, type Lettering } from './lib/art/styles';
 import { blobFromSrc, imageSrcFrom, PasteError, readClipboardImage } from './lib/input/clipboard';
 
@@ -37,15 +39,22 @@ function fileName(text: string, type: string): string {
 /** Stagger delay for the one-shot entrance animations in index.css. */
 const delay = (ms: number) => ({ '--d': `${ms}ms` }) as CSSProperties;
 
-type Mode = 'photo' | 'art';
+type Mode = 'photo' | 'art' | 'convo';
 const MODES: { id: Mode; label: string }[] = [
   { id: 'photo', label: 'Your Photo' },
   { id: 'art', label: 'Art Background' },
+  { id: 'convo', label: 'Convo' },
 ];
 
 /** Shown until there is something of yours to show. It can't be saved. */
 const EXAMPLE = 'your yellow text here';
 const EXAMPLE_SIZE = 720;
+const EXAMPLE_CONVO: Message[] = [
+  { side: 'them', text: 'goodmorning' },
+  { side: 'them', text: 'kumain ka na?' },
+  { side: 'me', text: 'hindi pa' },
+  { side: 'them', text: 'kain na please' },
+];
 const NAME = ['i', 'say', 'things', 'in', 'yellow', 'text'];
 
 function useCanShareFiles(): boolean {
@@ -93,7 +102,19 @@ export default function App() {
   const lastRender = useRef<Promise<unknown>>(Promise.resolve());
   const finalRef = useRef<{ input: unknown; hd: boolean; text: string; blob: Promise<Blob> } | null>(null);
 
-  const isArt = mode === 'art';
+  const [rows, setRows] = useState<Row[]>(() => [newRow('them'), newRow('me')]);
+  // how tall the painted picture is when it is 1080 wide
+  const [tall, setTall] = useState(artHeight(PREVIEW_SIZE));
+
+  const isConvo = mode === 'convo';
+  /** Anything painted here, with or without bubbles. */
+  const isArt = mode !== 'photo';
+  // what you typed, as one string, so it is easy to tell when it changes
+  const said = useMemo(
+    () => JSON.stringify(rows.filter((r) => r.text.trim()).map(({ side, text }) => ({ side, text }))),
+    [rows],
+  );
+  const words = isConvo ? (said === '[]' ? '' : said) : text;
   const editing = isArt || !!bitmap;
   const spot: FixedPlacement = placement === 'auto' ? 'center' : placement;
 
@@ -223,6 +244,18 @@ export default function App() {
     [spot, palette, background, texture, lettering],
   );
 
+  const paintArt = useCallback(
+    async (typed: string, size: number, lossless: boolean) => {
+      if (isConvo) {
+        const messages: Message[] = typed ? JSON.parse(typed) : EXAMPLE_CONVO;
+        return renderConvo({ ...artInput(''), messages }, size, lossless);
+      }
+      const blob = await renderArt(artInput(typed.trim() ? typed : EXAMPLE), size, lossless);
+      return { blob, height: artHeight(PREVIEW_SIZE) };
+    },
+    [isConvo, artInput],
+  );
+
   // Re-render whenever something changes
   useEffect(() => {
     const run = ++runRef.current;
@@ -233,8 +266,10 @@ export default function App() {
       if (run !== runRef.current) return;
       const photo = !isArt && bitmap;
       const job = photo
-        ? renderCaption({ bitmap: photo, text, placement, cropPos, hd, shuffle })
-        : renderArt(isArt ? artInput(text.trim() ? text : EXAMPLE) : { ...artInput(EXAMPLE), placement: 'center', lettering: 'serif', square: true }, EXAMPLE_SIZE);
+        ? renderCaption({ bitmap: photo, text: words, placement, cropPos, hd, shuffle })
+        : isArt
+          ? paintArt(words, PREVIEW_SIZE, false)
+          : renderArt({ ...artInput(EXAMPLE), placement: 'center', lettering: 'serif', square: true }, EXAMPLE_SIZE);
       lastRender.current = job;
       try {
         const out = await job;
@@ -245,9 +280,10 @@ export default function App() {
         urlRef.current = url;
         blobRef.current = blob;
         setResultUrl(url);
-        setChosen(out instanceof Blob ? null : out.placement);
-        setSize(out instanceof Blob ? (hd ? HD_SIZE : PREVIEW_SIZE) : out.size);
-        setPaintKey(photo ? `photo-${photoKey}` : [palette.id, background, texture, lettering].join());
+        setChosen('placement' in out ? out.placement : null);
+        setSize('placement' in out ? out.size : hd ? HD_SIZE : PREVIEW_SIZE);
+        if ('height' in out) setTall(out.height);
+        setPaintKey(photo ? `photo-${photoKey}` : [isConvo, palette.id, background, texture, lettering].join());
         setError(null);
       } catch {
         if (run === runRef.current) setError("Couldn't make the image. Try again, or pick another photo or style.");
@@ -256,7 +292,7 @@ export default function App() {
       }
     }, 120);
     return () => window.clearTimeout(timer);
-  }, [isArt, bitmap, photoKey, text, placement, cropPos, hd, shuffle, artInput, palette, background, texture, lettering]);
+  }, [isArt, isConvo, paintArt, bitmap, photoKey, words, placement, cropPos, hd, shuffle, artInput, palette, background, texture, lettering]);
 
   // Free memory if the page is closed
   useEffect(() => {
@@ -271,31 +307,34 @@ export default function App() {
   /** The art again, bigger and lossless. Painted once per picture, then shared by Save and Copy. */
   const paintFinal = useCallback((): Promise<Blob> => {
     const ready = finalRef.current;
-    if (ready && ready.input === artInput && ready.hd === hd && ready.text === text) return ready.blob;
-    const input = artInput(text);
-    const small = () => renderArt(input, PREVIEW_SIZE, true);
+    if (ready && ready.input === paintArt && ready.hd === hd && ready.text === words) return ready.blob;
+    const at = (size: number) => paintArt(words, size, true).then((o) => o.blob);
+    const small = () => at(PREVIEW_SIZE);
     // falls back to the smaller size if the device runs out of memory
-    const blob = hd ? renderArt(input, HD_SIZE, true).catch(small) : small();
-    const entry = { input: artInput, hd, text, blob };
+    const blob = hd ? at(HD_SIZE).catch(small) : small();
+    const entry = { input: paintArt, hd, text: words, blob };
     finalRef.current = entry;
     blob.catch(() => {
       if (finalRef.current === entry) finalRef.current = null;
     });
     return blob;
-  }, [artInput, hd, text]);
+  }, [paintArt, hd, words]);
 
   // computers get it ready during a pause, so Save and Copy answer right away; phones wait for the tap
   useEffect(() => {
-    if (!isArt || !text.trim() || busy || !window.matchMedia('(pointer: fine)').matches) return;
+    if (!isArt || !words.trim() || busy || !window.matchMedia('(pointer: fine)').matches) return;
     const timer = window.setTimeout(() => void paintFinal().catch(() => undefined), 900);
     return () => window.clearTimeout(timer);
-  }, [isArt, text, busy, paintFinal]);
+  }, [isArt, words, busy, paintFinal]);
+
+  const title = isConvo ? `convo ${rows.find((r) => r.text.trim())?.text ?? ''}` : text;
 
   /** Art without words has nothing of yours in it yet, so point at the caption instead. */
   const hasWords = () => {
-    if (!isArt || text.trim()) return true;
+    if (!isArt || words.trim()) return true;
     setNeedsWords(true);
-    caption.current?.focus();
+    if (isConvo) document.querySelector<HTMLInputElement>('.convo-input')?.focus();
+    else caption.current?.focus();
     return false;
   };
 
@@ -306,7 +345,7 @@ export default function App() {
     setWorking('save');
     try {
       const blob = isArt ? await paintFinal() : blobRef.current;
-      const outcome = await saveImage(blob, fileName(text, blob.type));
+      const outcome = await saveImage(blob, fileName(title, blob.type));
       if (outcome === 'saved') {
         if (isArt) setNotice('Saved.');
         else clearAll('Saved. Your photo has been removed from this page.');
@@ -346,7 +385,7 @@ export default function App() {
     const blob = blobRef.current;
     if (!blob || !hasWords()) return;
     // the preview, because phones only allow sharing for a moment after the tap
-    const file = new File([blob], fileName(text, blob.type), { type: blob.type });
+    const file = new File([blob], fileName(title, blob.type), { type: blob.type });
     try {
       await navigator.share({ files: [file] });
       if (isArt) setNotice('Shared.');
@@ -425,18 +464,26 @@ export default function App() {
           </div>
 
           <section className={`preview${editing ? ' is-editing' : ''}`} aria-label="Preview">
-            <div className={`frame${isArt ? ' is-art' : ''}${waiting ? ' is-busy' : ''}${dragging ? ' is-drag' : ''}`}>
+            <div
+              style={isArt ? { aspectRatio: `1080 / ${tall}` } : undefined}
+              className={`frame${waiting ? ' is-busy' : ''}${dragging ? ' is-drag' : ''}`}>
               {resultUrl && (
                 <img
                   key={paintKey}
                   className="paint-in"
                   src={resultUrl}
-                  alt={editing && text.trim() ? `Preview: ${text}` : 'Example: your yellow text here'}
+                  alt={
+                    !editing || !words.trim()
+                      ? `Example: ${isConvo ? 'a short convo in chat bubbles' : EXAMPLE}`
+                      : isConvo
+                        ? `Preview: ${rows.filter((r) => r.text.trim()).map((r) => `${r.side === 'me' ? 'You' : 'Them'}: ${r.text}`).join('. ')}`
+                        : `Preview: ${text}`
+                  }
                 />
               )}
             </div>
             {resultUrl && (
-              <p className="meta">{editing && (!isArt || text.trim()) ? `${size} × ${isArt ? artHeight(size) : size}` : 'Example'}</p>
+              <p className="meta">{editing && (!isArt || words.trim()) ? `${size} × ${isArt ? Math.round((size * tall) / PREVIEW_SIZE) : size}` : 'Example'}</p>
             )}
           </section>
 
@@ -461,6 +508,16 @@ export default function App() {
             </section>
           ) : (
             <section className="controls" aria-label="Make your image">
+              {isConvo ? (
+                <ConvoEditor
+                  rows={rows}
+                  needsWords={needsWords}
+                  onChange={(next) => {
+                    setRows(next);
+                    setNeedsWords(false);
+                  }}
+                />
+              ) : (
               <div className="field">
                 <label htmlFor="caption" className="label">
                   Caption
@@ -485,6 +542,7 @@ export default function App() {
                     : 'Long text goes to a new line on its own. Press Enter to break it yourself.'}
                 </p>
               </div>
+              )}
 
               {isArt && (
                 <ArtControls
@@ -492,6 +550,7 @@ export default function App() {
                   background={background}
                   texture={texture}
                   lettering={lettering}
+                  textureLabel={isConvo ? 'Your bubbles' : 'Text texture'}
                   onPalette={setPalette}
                   onBackground={setBackground}
                   onTexture={setTexture}
@@ -499,6 +558,7 @@ export default function App() {
                 />
               )}
 
+              {!isConvo && (
               <fieldset className="field">
                 <legend className="label">Text position</legend>
                 <div className="chips">
@@ -531,6 +591,7 @@ export default function App() {
                   </div>
                 )}
               </fieldset>
+              )}
 
               {!isArt && isPortraitOrLandscape && (
                 <div className="field">
@@ -551,7 +612,7 @@ export default function App() {
 
               <label className="toggle">
                 <input type="checkbox" checked={hd} onChange={(e) => setHd(e.target.checked)} />
-                <span>{isArt ? `Save and copy at ${HD_SIZE} × ${artHeight(HD_SIZE)}` : 'Export at 1080 × 1080 or bigger'}</span>
+                <span>{isArt ? `Save and copy at ${HD_SIZE} × ${(HD_SIZE * tall) / PREVIEW_SIZE}` : 'Export at 1080 × 1080 or bigger'}</span>
               </label>
 
               <div className="actions">

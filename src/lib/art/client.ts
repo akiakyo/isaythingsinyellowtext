@@ -1,6 +1,7 @@
 import type { FixedPlacement } from '../render';
 import type { PaintJob } from './paint';
 import type { ArtColor, ArtStyle, Lettering, Palette } from './styles';
+import { bubbleMask, drawConvo, layoutConvo, type Message } from './convo';
 import { drawEmoji, letterMask, loadArtFont, sampleLetter, type Emoji } from './text';
 import { drawWatermark } from './watermark';
 
@@ -119,6 +120,42 @@ export async function renderArt(input: ArtInput, size = PREVIEW_SIZE, lossless =
   return lossless
     ? toBlob(pixels, size, 'image/png', undefined, height, letters?.emoji, sign)
     : toBlob(pixels, size, 'image/jpeg', 0.92, height, letters?.emoji, sign);
+}
+
+export interface ConvoInput extends Omit<ArtInput, 'text' | 'placement' | 'square'> {
+  messages: Message[];
+}
+
+/** Also says how tall it came out, because long convos turn square. */
+export async function renderConvo(input: ConvoInput, size = PREVIEW_SIZE, lossless = false) {
+  await loadArtFont();
+  const { palette, lettering } = input;
+  const layout = layoutConvo(input.messages, lettering);
+  const pixels = await (lossless ? paintExtras : paint)({
+    size,
+    span: 1080,
+    offset: 0,
+    style: input.background,
+    color: palette.bg,
+    strength: 0.6,
+    text: {
+      alpha: bubbleMask(layout, size),
+      px: 90,
+      style: input.texture,
+      color: palette.text,
+      edge: palette.edge,
+      solid: 0.85,
+    },
+  });
+  const height = Math.round((layout.height * size) / 1080);
+  const finish = async (canvas: HTMLCanvasElement) => {
+    drawConvo(canvas, layout, palette, lettering);
+    await drawWatermark(canvas, palette, lettering);
+  };
+  const blob = lossless
+    ? await toBlob(pixels, size, 'image/png', undefined, height, [], finish)
+    : await toBlob(pixels, size, 'image/jpeg', 0.92, height, [], finish);
+  return { blob, height: layout.height };
 }
 
 /** The painted wall behind the site: always blue, and calm enough to read on. */

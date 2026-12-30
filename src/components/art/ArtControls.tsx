@@ -18,6 +18,8 @@ interface Props {
   background: ArtStyle;
   texture: Texture;
   lettering: Lettering;
+  /** What the texture goes on. */
+  textureLabel: string;
   onPalette: (p: Palette) => void;
   onBackground: (s: ArtStyle) => void;
   onTexture: (t: Texture) => void;
@@ -95,7 +97,7 @@ export function ArtControls(props: Props) {
       </fieldset>
 
       <fieldset className="field">
-        <legend className="label">Text texture</legend>
+        <legend className="label">{props.textureLabel}</legend>
         <label className="toggle">
           <input
             type="checkbox"

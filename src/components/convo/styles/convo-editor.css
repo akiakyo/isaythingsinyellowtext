@@ -1,0 +1,115 @@
+.convo {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.convo-row {
+  display: flex;
+  align-items: center;
+  animation: fade-up 0.24s var(--ease-out) both;
+}
+
+/* yours sit on the right, like in the picture */
+.convo-row.is-me {
+  padding-left: 40px;
+}
+
+.convo-row.is-them {
+  padding-right: 40px;
+}
+
+.convo-input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 16px;
+  background: var(--paper);
+  border: 2px solid var(--paper-shade);
+  border-radius: 20px 20px 20px 4px;
+  color: var(--blue-dark);
+  color-scheme: light;
+}
+
+.is-me .convo-input {
+  background: var(--yellow);
+  border-color: var(--yellow);
+  border-radius: 20px 20px 4px 20px;
+}
+
+.convo-input::placeholder {
+  color: var(--faint);
+  opacity: 1;
+}
+
+.is-me .convo-input::placeholder {
+  color: #5f5630;
+}
+
+.convo-input[aria-invalid='true'] {
+  border-color: var(--danger-line);
+}
+
+.convo-input:focus-visible,
+.convo-tool:focus-visible {
+  outline: 3px solid var(--white);
+  outline-offset: 2px;
+}
+
+.convo-tool {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--soft);
+  cursor: pointer;
+  transition: transform 0.14s var(--ease-out);
+}
+
+.convo-tool + .convo-tool {
+  margin-left: -4px;
+}
+
+.convo-tool svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.convo-tool:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.convo-tool:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .convo-tool:hover:not(:disabled) {
+    color: var(--white);
+  }
+}
+
+.convo-add {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .convo-row {
+    animation: none;
+  }
+}

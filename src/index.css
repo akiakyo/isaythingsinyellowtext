@@ -129,7 +129,7 @@ legend {
 /* ---------- Photo or art ---------- */
 .modes {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1.3fr 1fr;
 }
 
 .mode {
@@ -145,7 +145,7 @@ legend {
 .mode::after {
   content: '';
   position: absolute;
-  inset: auto 12% 2px;
+  inset: auto 8% 2px;
   height: 7px;
   background: var(--yellow);
   clip-path: polygon(0 45%, 22% 15%, 55% 0, 100% 25%, 97% 70%, 62% 60%, 30% 100%, 2% 85%);
@@ -179,10 +179,6 @@ legend {
   background: var(--paper);
   border: 8px solid var(--paper);
   box-shadow: 0 2px 3px rgb(20 32 60 / 0.4), 0 14px 28px rgb(20 32 60 / 0.45);
-}
-
-.frame.is-art {
-  aspect-ratio: 6 / 5;
 }
 
 .frame img {

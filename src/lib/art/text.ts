@@ -62,7 +62,7 @@ const advance = (ctx: CanvasRenderingContext2D, letter: string, px: number, lett
   (lettering === 'hand' && letter === ' ' ? px * WORD_GAP : 0);
 
 /** Writes one line letter by letter. Handwritten ones each get their own small tilt, size and height. */
-function write(
+export function write(
   ctx: CanvasRenderingContext2D,
   line: string,
   left: number,
@@ -105,6 +105,39 @@ function write(
   });
 }
 
+export const lineWidth = (ctx: CanvasRenderingContext2D, line: string, px: number, lettering: Lettering) =>
+  letters(line).reduce((w, l) => w + advance(ctx, l, px, lettering), 0);
+
+/** Wraps one message. A word too long for the line is cut wherever it has to be. */
+export function wrapLoose(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  width: number,
+  px: number,
+  lettering: Lettering,
+): string[] {
+  const lines: string[] = [];
+  let line = '';
+  for (const word of text.trim().split(/\s+/)) {
+    const next = line ? `${line} ${word}` : word;
+    if (lineWidth(ctx, next, px, lettering) <= width) {
+      line = next;
+      continue;
+    }
+    if (line) lines.push(line);
+    line = '';
+    for (const letter of letters(word)) {
+      if (line && lineWidth(ctx, line + letter, px, lettering) > width) {
+        lines.push(line);
+        line = '';
+      }
+      line += letter;
+    }
+  }
+  lines.push(line);
+  return lines;
+}
+
 type Measure = (line: string) => number;
 
 function wrap(measure: Measure, paragraphs: string[][], width: number): string[] | null {
@@ -141,7 +174,7 @@ export function letterMask(text: string, placement: FixedPlacement, lettering: L
   let px = SIZE;
   const measure: Measure = (line) =>
     lettering === 'hand' || isEmoji(line)
-      ? letters(line).reduce((w, l) => w + advance(ctx, l, px, lettering), 0)
+      ? lineWidth(ctx, line, px, lettering)
       : ctx.measureText(line).width;
   let lines: string[] | null = null;
   for (; px > 14; px -= 2) {

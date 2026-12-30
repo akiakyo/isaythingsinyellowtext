@@ -7,6 +7,7 @@ Built with React + TypeScript + Vite. Everything runs in the browser. There is n
 ## Features
 
 - **Art backgrounds.** No photo needed: pick one of seven pairs of white, yellow and blue, one of ten painted backgrounds (oil, paper, linocut, thread, dry brush, mosaic, chalk, watercolor, halftone, engraving) and a text texture that matches it or doesn't.
+- **Convo.** Type up to 12 messages, choose who said each one, and they turn into chat bubbles in the same colors, backgrounds and lettering. Your own bubbles are painted in the texture. Long convos come out square.
 - **Watermark.** Art images are signed at the bottom with the logo and "say things in yellow text". Photos are not.
 - **Full-quality copy.** Copy Image gives a lossless PNG. Art images save and copy at 2160 × 1800 (toggle).
 - **1:1 output.** Photos are cropped to a square, and a slider moves the crop on portrait or landscape photos.
@@ -35,6 +36,7 @@ npm run preview  # preview the build
 | `src/lib/save.ts` | Saving: a normal browser download, or the Claude artifact `downloads` capability when it runs as an artifact. |
 | `src/lib/art/` | The painter for art backgrounds. `styles.ts` holds the styles and colors, `fields.ts` one texture per style, `paint.ts` the lettering and shadows, `worker.ts` and `client.ts` keep it off the main thread. |
 | `src/components/art/` | The color, background and text texture pickers. |
+| `src/components/convo/` | The message editor for convos. `src/lib/art/convo.ts` lays out and draws the bubbles. |
 | `src/components/shared/Backdrop.tsx` | The painted wall behind the site, in the style you picked. |
 | `src/App.tsx` | The UI and the temporary-image handling. |
 | `src/index.css` | Styles. |
