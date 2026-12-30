@@ -35,7 +35,7 @@ export function loadArtFont(): Promise<void> {
   return fontPromise;
 }
 
-const font = (px: number, lettering: Lettering = 'serif') =>
+export const font = (px: number, lettering: Lettering = 'serif') =>
   lettering === 'hand'
     ? `400 ${px}px ${HAND}, "Segoe Print", "Bradley Hand", cursive`
     : `700 ${px}px ${FAMILY}, "Times New Roman", Times, serif`;

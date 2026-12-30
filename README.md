@@ -7,6 +7,7 @@ Built with React + TypeScript + Vite. Everything runs in the browser. There is n
 ## Features
 
 - **Art backgrounds.** No photo needed: pick one of six pairs of white, yellow and blue, one of ten painted backgrounds (oil, paper, linocut, thread, dry brush, mosaic, chalk, watercolor, halftone, engraving) and a text texture that matches it or doesn't.
+- **Watermark.** Art images are signed at the bottom with the logo and "say things in yellow text". Photos are not.
 - **Full-quality copy.** Copy Image gives a lossless PNG. Art images save and copy at 2160 × 1800 (toggle).
 - **1:1 output.** Photos are cropped to a square, and a slider moves the crop on portrait or landscape photos.
 - **The yellow text look.** Times New Roman style serif (bundled Liberation Serif, so it looks the same on every phone), squeezed to 86% width, yellow `#FFD600`, slightly soft, with a big diffuse drop shadow, a tight shadow and a light JPEG crunch.

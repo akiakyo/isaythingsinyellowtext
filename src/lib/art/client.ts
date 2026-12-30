@@ -2,6 +2,7 @@ import type { FixedPlacement } from '../render';
 import type { PaintJob } from './paint';
 import type { ArtColor, ArtStyle, Lettering, Palette } from './styles';
 import { drawEmoji, letterMask, loadArtFont, sampleLetter, type Emoji } from './text';
+import { drawWatermark } from './watermark';
 
 /** Sends paint jobs to a worker so typing stays smooth. Paints on the page itself if workers are blocked. */
 
@@ -52,7 +53,15 @@ const paint = makePainter();
 /** The wall, the small previews and the full-size copy, apart so they never hold up your picture. */
 const paintExtras = makePainter();
 
-async function toBlob(pixels: Pixels, size: number, type: string, quality?: number, height = size, emoji: Emoji[] = []): Promise<Blob> {
+async function toBlob(
+  pixels: Pixels,
+  size: number,
+  type: string,
+  quality?: number,
+  height = size,
+  emoji: Emoji[] = [],
+  sign?: (canvas: HTMLCanvasElement) => Promise<void>,
+): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = height;
@@ -62,6 +71,7 @@ async function toBlob(pixels: Pixels, size: number, type: string, quality?: numb
   ctx.putImageData(new ImageData(pixels, size, size), 0, shift);
   drawEmoji(ctx, emoji, size, shift);
   try {
+    await sign?.(canvas);
     return await new Promise<Blob>((resolve, reject) =>
       canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Export failed'))), type, quality),
     );
@@ -103,9 +113,12 @@ export async function renderArt(input: ArtInput, size = PREVIEW_SIZE, lossless =
       : undefined,
   });
   const height = input.square ? size : artHeight(size);
+  const sign = input.square
+    ? undefined
+    : (canvas: HTMLCanvasElement) => drawWatermark(canvas, palette, input.lettering);
   return lossless
-    ? toBlob(pixels, size, 'image/png', undefined, height, letters?.emoji)
-    : toBlob(pixels, size, 'image/jpeg', 0.92, height, letters?.emoji);
+    ? toBlob(pixels, size, 'image/png', undefined, height, letters?.emoji, sign)
+    : toBlob(pixels, size, 'image/jpeg', 0.92, height, letters?.emoji, sign);
 }
 
 /** The painted wall behind the site: always blue, and calm enough to read on. */
