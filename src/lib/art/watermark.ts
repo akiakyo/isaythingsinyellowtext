@@ -28,7 +28,7 @@ function loadLogo() {
   return logoPromise;
 }
 
-export async function drawWatermark(canvas: HTMLCanvasElement, palette: Palette, lettering: Lettering) {
+export async function drawWatermark(canvas: HTMLCanvasElement, palette: Palette, lettering: Lettering, onPhoto = false) {
   const logo = await loadLogo();
   // drawn solid on its own sheet, then faded once, so overlapping strokes don't show
   const sheet = document.createElement('canvas');
@@ -53,6 +53,12 @@ export async function drawWatermark(canvas: HTMLCanvasElement, palette: Palette,
   }
   // yellow and white can't be read on each other this small, so those pairs sign in blue
   ctx.fillStyle = ctx.strokeStyle = `rgb(${RAMPS[palette.edge ? 'blue' : palette.text].base.join()})`;
+  if (onPhoto) {
+    // photos can be any color back there
+    ctx.shadowColor = 'rgb(15 15 25 / 0.9)';
+    ctx.shadowBlur = 5 * k;
+    ctx.shadowOffsetY = k;
+  }
   ctx.fillText(WORDS, x + lead, y + PX * 0.3);
   if (lettering === 'hand') {
     // the pen is too thin at this size on a busy background

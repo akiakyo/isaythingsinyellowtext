@@ -4,6 +4,7 @@ import { loadFont, renderCaption, type FixedPlacement, type Placement } from './
 import { canCopyImage, copyImage, inClaudeArtifact, prepareSave, saveImage } from './lib/save';
 import { ConvoEditor, newRow, type Row } from './components/convo/ConvoEditor';
 import { ArtControls, type Texture } from './components/art/ArtControls';
+import { PhotoTexture } from './components/photo/PhotoTexture';
 import { Backdrop } from './components/shared/Backdrop';
 import { artHeight, HD_SIZE, PREVIEW_SIZE, renderArt, renderConvo } from './lib/art/client';
 import type { Message } from './lib/art/convo';
@@ -93,6 +94,8 @@ export default function App() {
   const [palette, setPalette] = useState(PALETTES[0]);
   const [background, setBackground] = useState<ArtStyle>('oil');
   const [texture, setTexture] = useState<Texture>('match');
+  // what the words on a photo are made of; null is the plain yellow
+  const [photoTexture, setPhotoTexture] = useState<ArtStyle | null>(null);
   const [lettering, setLettering] = useState<Lettering>('hand');
   const [working, setWorking] = useState<'save' | 'copy' | null>(null);
   // changes when a different picture (not just different words) is ready, which replays the painting-in
@@ -266,7 +269,7 @@ export default function App() {
       if (run !== runRef.current) return;
       const photo = !isArt && bitmap;
       const job = photo
-        ? renderCaption({ bitmap: photo, text: words, placement, cropPos, hd, shuffle })
+        ? renderCaption({ bitmap: photo, text: words, placement, cropPos, hd, shuffle, texture: photoTexture })
         : isArt
           ? paintArt(words, PREVIEW_SIZE, false)
           : renderArt({ ...artInput(EXAMPLE), placement: 'center', lettering: 'serif', square: true }, EXAMPLE_SIZE);
@@ -292,7 +295,7 @@ export default function App() {
       }
     }, 120);
     return () => window.clearTimeout(timer);
-  }, [isArt, isConvo, paintArt, bitmap, photoKey, words, placement, cropPos, hd, shuffle, artInput, palette, background, texture, lettering]);
+  }, [isArt, isConvo, paintArt, bitmap, photoKey, words, placement, cropPos, hd, shuffle, photoTexture, artInput, palette, background, texture, lettering]);
 
   // Free memory if the page is closed
   useEffect(() => {
@@ -329,6 +332,12 @@ export default function App() {
 
   const title = isConvo ? `convo ${rows.find((r) => r.text.trim())?.text ?? ''}` : text;
 
+  /** Your photo with its caption, at full detail. */
+  const photoFinal = (lossless: boolean) =>
+    renderCaption({ bitmap: bitmap!, text, placement, cropPos, hd, shuffle, texture: photoTexture, fine: true, lossless }).then(
+      (o) => o.blob,
+    );
+
   /** Art without words has nothing of yours in it yet, so point at the caption instead. */
   const hasWords = () => {
     if (!isArt || words.trim()) return true;
@@ -344,7 +353,7 @@ export default function App() {
     setNotice(null);
     setWorking('save');
     try {
-      const blob = isArt ? await paintFinal() : blobRef.current;
+      const blob = isArt ? await paintFinal() : photoTexture && text.trim() ? await photoFinal(false) : blobRef.current;
       const outcome = await saveImage(blob, fileName(title, blob.type));
       if (outcome === 'saved') {
         if (isArt) setNotice('Saved.');
@@ -365,9 +374,7 @@ export default function App() {
     setNotice(null);
     setWorking('copy');
     // handed over as a promise, because browsers want the clipboard asked for right at the tap
-    const full = isArt
-      ? paintFinal()
-      : renderCaption({ bitmap: bitmap!, text, placement, cropPos, hd, shuffle, lossless: true }).then((o) => o.blob);
+    const full = isArt ? paintFinal() : photoFinal(true);
     const ok = await copyImage(full);
     setWorking(null);
     if (ok) {
@@ -557,6 +564,8 @@ export default function App() {
                   onLettering={setLettering}
                 />
               )}
+
+              {!isArt && <PhotoTexture value={photoTexture} onChange={setPhotoTexture} />}
 
               {!isConvo && (
               <fieldset className="field">

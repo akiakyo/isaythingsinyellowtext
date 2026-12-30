@@ -158,6 +158,22 @@ export async function renderConvo(input: ConvoInput, size = PREVIEW_SIZE, lossle
   return { blob, height: layout.height };
 }
 
+/** Yellow letters made of a texture, on nothing. Everything is in units of a 1080 square. */
+export async function paintLetters(alpha: Uint8ClampedArray, size: number, span: number, px: number, style: ArtStyle) {
+  const pixels = await paint({
+    size,
+    span,
+    offset: 0,
+    style: null,
+    color: 'blue',
+    strength: 1,
+    cutout: true,
+    // letters on a photo stay mostly filled, or busy photos show through them
+    text: { alpha, px, style, color: 'yellow', solid: 0.55 },
+  });
+  return new ImageData(pixels, size, size);
+}
+
 /** The painted wall behind the site: always blue, and calm enough to read on. */
 export async function renderBackdrop(style: ArtStyle, size: number): Promise<Blob> {
   const pixels = await paintExtras({ size, span: 1080, offset: 0, style, color: 'blue', strength: 0.55 });

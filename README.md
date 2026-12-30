@@ -8,12 +8,13 @@ Built with React + TypeScript + Vite. Everything runs in the browser. There is n
 
 - **Art backgrounds.** No photo needed: pick one of seven pairs of white, yellow and blue, one of ten painted backgrounds (oil, paper, linocut, thread, dry brush, mosaic, chalk, watercolor, halftone, engraving) and a text texture that matches it or doesn't.
 - **Convo.** Type up to 12 messages, choose who said each one, and they turn into chat bubbles in the same colors, backgrounds and lettering. Your own bubbles are painted in the texture. Long convos come out square.
-- **Watermark.** Art images are signed at the bottom with the logo and "say things in yellow text". Photos are not.
+- **Watermark.** Every image is signed at the bottom with the logo and "say things in yellow text".
 - **Full-quality copy.** Copy Image gives a lossless PNG. Art images save and copy at 2160 × 1800 (toggle).
 - **1:1 output.** Photos are cropped to a square, and a slider moves the crop on portrait or landscape photos.
 - **The yellow text look.** Times New Roman style serif (bundled Liberation Serif, so it looks the same on every phone), squeezed to 86% width, yellow `#FFD600`, slightly soft, with a big diffuse drop shadow, a tight shadow and a light JPEG crunch.
 - **Text position.** Center, top left, top right, bottom left or bottom right. **Auto** picks the darkest, calmest spot, and "Try Another Spot" cycles through the others.
 - **Line breaks.** Long captions wrap on their own into balanced lines, up to 3, shrinking a little if needed. Press Enter to break a line yourself.
+- **Text textures on photos.** The classic plain yellow, or the same ten textures as the art images.
 - **HD photo export.** 1080 × 1080 or bigger (toggle).
 - **Temporary photos.** The photo is decoded in memory only. It is never uploaded, never put in localStorage, and is closed and removed from the page after **Save**, **Share** or **Remove Photo**.
 

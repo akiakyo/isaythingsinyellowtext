@@ -29,6 +29,8 @@ export interface PaintJob {
   /** 1 is full texture. Lower is calmer. */
   strength: number;
   text?: TextLayer;
+  /** Only the letters, on nothing, to lay over a photo. */
+  cutout?: boolean;
 }
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -167,20 +169,12 @@ function paintBackground(job: PaintJob): Float32Array {
   return out;
 }
 
-function paintText(out: Float32Array, job: PaintJob, text: TextLayer) {
-  const { size: n, span, offset } = job;
+/** Everything that goes on the background before the letters: calm, shadow and outline. */
+function paintAround(out: Float32Array, job: PaintJob, text: TextLayer, mask: Float32Array) {
+  const { size: n, span } = job;
   const { px, style } = text;
-  const k = n / span; // pixels per unit
-  const ramp = RAMPS[text.color];
+  const k = n / span;
   const under = RAMPS[job.color].shadow;
-  const mask = new Float32Array(n * n);
-  for (let i = 0; i < mask.length; i++) mask[i] = text.alpha[i] / 255;
-
-  const at = (x: number, y: number) => {
-    const a = Math.round(x);
-    const b = Math.round(y);
-    return a < 0 || b < 0 || a >= n || b >= n ? 0 : mask[b * n + a];
-  };
 
   // quiet the background right behind the words so they stay easy to read
   const near = blur(mask, n, px * 0.22 * k);
@@ -218,6 +212,23 @@ function paintText(out: Float32Array, job: PaintJob, text: TextLayer) {
       if (a > 0) for (let j = 0; j < 3; j++) out[i * 3 + j] += (blue[j] - out[i * 3 + j]) * a;
     }
   }
+}
+
+function paintText(out: Float32Array, job: PaintJob, text: TextLayer, cover?: Float32Array) {
+  const { size: n, span, offset } = job;
+  const { px, style } = text;
+  const k = n / span; // pixels per unit
+  const ramp = RAMPS[text.color];
+  const mask = new Float32Array(n * n);
+  for (let i = 0; i < mask.length; i++) mask[i] = text.alpha[i] / 255;
+
+  const at = (x: number, y: number) => {
+    const a = Math.round(x);
+    const b = Math.round(y);
+    return a < 0 || b < 0 || a >= n || b >= n ? 0 : mask[b * n + a];
+  };
+
+  if (!cover) paintAround(out, job, text, mask);
 
   const inside = blur(mask, n, px * 0.03 * k);
   const oil = style === 'oil' ? oilTones(job, Math.max(4, px * 0.075), mask) : null;
@@ -328,15 +339,31 @@ function paintText(out: Float32Array, job: PaintJob, text: TextLayer) {
         }
       }
       if (text.solid) m = Math.max(m, mask[i] * text.solid);
-      if (m > 0.004) shade(out, i * 3, ramp, t, Math.min(1, m));
+      if (m <= 0.004) continue;
+      if (cover) cover[i] = Math.min(1, m);
+      shade(out, i * 3, ramp, t, cover ? 1 : Math.min(1, m));
     }
   }
+}
+
+function paintCutout(job: PaintJob): Uint8ClampedArray<ArrayBuffer> {
+  const n = job.size;
+  const out = new Float32Array(n * n * 3);
+  const cover = new Float32Array(n * n);
+  if (job.text) paintText(out, job, job.text, cover);
+  const rgba = new Uint8ClampedArray(n * n * 4);
+  for (let i = 0; i < cover.length; i++) {
+    for (let j = 0; j < 3; j++) rgba[i * 4 + j] = out[i * 3 + j];
+    rgba[i * 4 + 3] = cover[i] * 255;
+  }
+  return rgba;
 }
 
 // typing repaints the words many times over the same background, so keep the last few
 const kept = new Map<string, Float32Array>();
 
 export function paint(job: PaintJob): Uint8ClampedArray<ArrayBuffer> {
+  if (job.cutout) return paintCutout(job);
   const key = [job.style, job.color, job.size, job.span, job.strength].join();
   let bg = kept.get(key);
   if (!bg) {

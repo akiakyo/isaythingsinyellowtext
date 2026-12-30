@@ -1,3 +1,7 @@
+import { paintLetters } from './art/client';
+import { PALETTES, type ArtStyle } from './art/styles';
+import { loadArtFont } from './art/text';
+import { drawWatermark } from './art/watermark';
 import fontUrl from '../assets/LiberationSerif-Regular.ttf';
 
 /**
@@ -25,6 +29,8 @@ const CONDENSE = 0.86;
 const YELLOW = '#FFD600';
 const SHADOW = 'rgb(15,15,25)';
 const JPEG_QUALITY = 0.72;
+/** The crunch would smear a texture, so textured captions get less of it. */
+const TEXTURE_QUALITY = 0.92;
 const MAX_LINES = 3;
 
 let fontPromise: Promise<void> | null = null;
@@ -57,6 +63,10 @@ export interface RenderInput {
   shuffle: number;
   /** Copying keeps every pixel: a PNG without the JPEG crunch. */
   lossless?: boolean;
+  /** What the letters are made of. null is the plain yellow. */
+  texture: ArtStyle | null;
+  /** Paints the texture at full detail. The preview is quicker without it. */
+  fine?: boolean;
 }
 
 export interface RenderOutput {
@@ -286,9 +296,61 @@ function free(...cs: HTMLCanvasElement[]) {
   }
 }
 
+/**
+ * Draws the words in a texture. They are drawn in white and again in black: what changes is
+ * lettering, and what doesn't is emoji, which keep their own colors.
+ */
+async function drawTextured(ctx: CanvasRenderingContext2D, S: number, L: Layout, o: Origin, style: ArtStyle, fine: boolean) {
+  const pad = L.px * 0.4;
+  const side = Math.max(L.blockW, L.blockH) + pad * 2;
+  const left = o.x - pad;
+  const top = o.y - pad;
+  const size = Math.max(1, Math.round(Math.min(side, (side / S) * Math.max(1080, fine ? 2160 : 0))));
+  const read = (color: string) => {
+    const c = makeCanvas(size);
+    const cx = c.getContext('2d', { willReadFrequently: true })!;
+    // drawText sets its own transform, so the layout is scaled instead
+    const z = size / side;
+    const small: Layout = {
+      ...L,
+      widths: L.widths.map((w) => w * z),
+      px: L.px * z,
+      lineH: L.lineH * z,
+      ascent: L.ascent * z,
+      blockW: L.blockW * z,
+      blockH: L.blockH * z,
+    };
+    // a little bolder than the plain look, so there is room for the texture
+    drawText(cx, small, { ...o, x: pad * z, y: pad * z }, color, 0, 0, small.px * 0.035);
+    const image = cx.getImageData(0, 0, size, size);
+    free(c);
+    return image;
+  };
+  const white = read('#fff');
+  const black = read('#000');
+  const alpha = new Uint8ClampedArray(size * size);
+  let emoji = false;
+  for (let i = 0; i < alpha.length; i++) {
+    const a = black.data[i * 4 + 3];
+    if (!a) continue;
+    const part = (white.data[i * 4 + 1] - black.data[i * 4 + 1]) / 255;
+    alpha[i] = a * part;
+    black.data[i * 4 + 3] = a - alpha[i];
+    if (part < 0.5) emoji = true;
+  }
+  const sheet = makeCanvas(size);
+  const put = (image: ImageData) => {
+    sheet.getContext('2d')!.putImageData(image, 0, 0);
+    ctx.drawImage(sheet, left, top, side, side);
+  };
+  put(await paintLetters(alpha, size, (side / S) * 1080, (L.px / S) * 1080, style));
+  if (emoji) put(black);
+  free(sheet);
+}
+
 export async function renderCaption(input: RenderInput): Promise<RenderOutput> {
-  await loadFont();
-  const { bitmap } = input;
+  await Promise.all([loadFont(), loadArtFont()]);
+  const { bitmap, texture } = input;
   const w = bitmap.width;
   const h = bitmap.height;
   const s = Math.min(w, h);
@@ -331,15 +393,21 @@ export async function renderCaption(input: RenderInput): Promise<RenderOutput> {
     blurInto(bctx, tight, 2 * k, '#000', 0.5);
 
     // 3) the yellow text, slightly soft
-    const yellow = makeCanvas(S);
-    drawText(yellow.getContext('2d')!, L, o, YELLOW);
-    blurInto(bctx, yellow, 1.4 * k, YELLOW);
+    if (texture) await drawTextured(bctx, S, L, o, texture, !!input.fine);
+    else {
+      const yellow = makeCanvas(S);
+      drawText(yellow.getContext('2d')!, L, o, YELLOW);
+      blurInto(bctx, yellow, 1.4 * k, YELLOW);
+      free(yellow);
+    }
 
-    free(sh, shBlur, tight, yellow);
+    free(sh, shBlur, tight);
   }
 
+  await drawWatermark(base, PALETTES[0], 'serif', true);
+
   const blob = await new Promise<Blob>((resolve, reject) =>
-    base.toBlob((b) => (b ? resolve(b) : reject(new Error('Export failed'))), input.lossless ? 'image/png' : 'image/jpeg', JPEG_QUALITY),
+    base.toBlob((b) => (b ? resolve(b) : reject(new Error('Export failed'))), input.lossless ? 'image/png' : 'image/jpeg', texture ? TEXTURE_QUALITY : JPEG_QUALITY),
   );
   free(base);
   return { blob, placement: chosen, size: S };

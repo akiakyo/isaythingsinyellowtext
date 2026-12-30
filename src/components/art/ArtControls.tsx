@@ -1,5 +1,4 @@
 import {
-  ART_STYLES,
   LETTERINGS,
   PALETTES,
   RAMPS,
@@ -8,7 +7,7 @@ import {
   type Lettering,
   type Palette,
 } from '../../lib/art/styles';
-import { ArtThumb } from './ArtThumb';
+import { StylePicks } from './StylePicks';
 import './styles/art-controls.css';
 
 export type Texture = ArtStyle | 'match';
@@ -77,23 +76,7 @@ export function ArtControls(props: Props) {
 
       <fieldset className="field">
         <legend className="label">Background</legend>
-        <div className="picks">
-          {ART_STYLES.map((s) => (
-            <label key={s.id} className="pick">
-              <input
-                type="radio"
-                name="background"
-                className="sr-only"
-                checked={background === s.id}
-                onChange={() => onBackground(s.id)}
-              />
-              <span className="pick-art">
-                <ArtThumb kind="background" style={s.id} palette={palette} />
-              </span>
-              <span className="pick-name">{s.label}</span>
-            </label>
-          ))}
-        </div>
+        <StylePicks name="background" kind="background" value={background} palette={palette} onChange={onBackground} />
       </fieldset>
 
       <fieldset className="field">
@@ -106,23 +89,13 @@ export function ArtControls(props: Props) {
           />
           <span>Match the background</span>
         </label>
-        <div className="picks">
-          {ART_STYLES.map((s) => (
-            <label key={s.id} className="pick">
-              <input
-                type="radio"
-                name="texture"
-                className="sr-only"
-                checked={(texture === 'match' ? background : texture) === s.id}
-                onChange={() => onTexture(s.id)}
-              />
-              <span className="pick-art">
-                <ArtThumb kind="texture" style={s.id} palette={palette} />
-              </span>
-              <span className="pick-name">{s.label}</span>
-            </label>
-          ))}
-        </div>
+        <StylePicks
+          name="texture"
+          kind="texture"
+          value={texture === 'match' ? background : texture}
+          palette={palette}
+          onChange={onTexture}
+        />
       </fieldset>
     </>
   );
