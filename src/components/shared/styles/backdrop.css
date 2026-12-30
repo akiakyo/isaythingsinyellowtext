@@ -1,0 +1,21 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--blue);
+}
+
+.backdrop-coat {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-size: cover;
+  animation: paint-over 0.9s steps(12, end) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop-coat {
+    animation: fade-in 0.3s ease-out both;
+  }
+}

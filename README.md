@@ -1,17 +1,19 @@
 # isaythingsinyellowtext
 
-Put your words on a photo in yellow text and save it as a square (1:1) image.
+Put your words on a photo in yellow text, or on a painted background, and save it. Photos come out square (1:1), art images 6:5.
 
 Built with React + TypeScript + Vite. Everything runs in the browser. There is no backend.
 
 ## Features
 
+- **Art backgrounds.** No photo needed: pick one of six pairs of white, yellow and blue, one of ten painted backgrounds (oil, paper, linocut, thread, dry brush, mosaic, chalk, watercolor, halftone, engraving) and a text texture that matches it or doesn't.
+- **Full-quality copy.** Copy Image gives a lossless PNG. Art images save and copy at 2160 × 1800 (toggle).
 - **1:1 output.** Photos are cropped to a square, and a slider moves the crop on portrait or landscape photos.
 - **The yellow text look.** Times New Roman style serif (bundled Liberation Serif, so it looks the same on every phone), squeezed to 86% width, yellow `#FFD600`, slightly soft, with a big diffuse drop shadow, a tight shadow and a light JPEG crunch.
-- **Text position.** Center, top left, top right, bottom left or bottom right. **Auto** picks the darkest, calmest spot, and "Try another spot" cycles through the others.
+- **Text position.** Center, top left, top right, bottom left or bottom right. **Auto** picks the darkest, calmest spot, and "Try Another Spot" cycles through the others.
 - **Line breaks.** Long captions wrap on their own into balanced lines, up to 3, shrinking a little if needed. Press Enter to break a line yourself.
-- **HD export.** 1080 × 1080 or bigger (toggle).
-- **Temporary photos.** The photo is decoded in memory only. It is never uploaded, never put in localStorage, and is closed and removed from the page after **Save**, **Share** or **Generate again**.
+- **HD photo export.** 1080 × 1080 or bigger (toggle).
+- **Temporary photos.** The photo is decoded in memory only. It is never uploaded, never put in localStorage, and is closed and removed from the page after **Save**, **Share** or **Remove Photo**.
 
 ## Run it
 
@@ -30,6 +32,9 @@ npm run preview  # preview the build
 | --- | --- |
 | `src/lib/render.ts` | The renderer: crop, line wrapping and balancing, auto placement, shadows, blur, JPEG export. All sizes are written for a 900 px square and scaled. |
 | `src/lib/save.ts` | Saving: a normal browser download, or the Claude artifact `downloads` capability when it runs as an artifact. |
+| `src/lib/art/` | The painter for art backgrounds. `styles.ts` holds the styles and colors, `fields.ts` one texture per style, `paint.ts` the lettering and shadows, `worker.ts` and `client.ts` keep it off the main thread. |
+| `src/components/art/` | The color, background and text texture pickers. |
+| `src/components/shared/Backdrop.tsx` | The painted wall behind the site, in the style you picked. |
 | `src/App.tsx` | The UI and the temporary-image handling. |
 | `src/index.css` | Styles. |
 
@@ -37,4 +42,4 @@ To tweak the look, change the constants at the top of `render.ts` (`CONDENSE`, `
 
 ## Font
 
-Liberation Serif is metric-compatible with Times New Roman and licensed under the SIL Open Font License 1.1. See `src/assets/LiberationSerif-LICENSE.txt`.
+Art lettering uses Tinos Bold (`@fontsource/tinos`), the bold cut of the same Times-metric design. Liberation Serif is metric-compatible with Times New Roman and licensed under the SIL Open Font License 1.1. See `src/assets/LiberationSerif-LICENSE.txt` and `src/assets/Tinos-LICENSE.txt`.

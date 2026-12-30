@@ -55,6 +55,8 @@ export interface RenderInput {
   hd: boolean;
   /** With placement "auto": 0 = best spot, 1 = next best, and so on. */
   shuffle: number;
+  /** Copying keeps every pixel: a PNG without the JPEG crunch. */
+  lossless?: boolean;
 }
 
 export interface RenderOutput {
@@ -337,7 +339,7 @@ export async function renderCaption(input: RenderInput): Promise<RenderOutput> {
   }
 
   const blob = await new Promise<Blob>((resolve, reject) =>
-    base.toBlob((b) => (b ? resolve(b) : reject(new Error('Export failed'))), 'image/jpeg', JPEG_QUALITY),
+    base.toBlob((b) => (b ? resolve(b) : reject(new Error('Export failed'))), input.lossless ? 'image/png' : 'image/jpeg', JPEG_QUALITY),
   );
   free(base);
   return { blob, placement: chosen, size: S };

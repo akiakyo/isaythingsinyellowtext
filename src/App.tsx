@@ -2,15 +2,19 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import logo from './assets/logo.png';
 import { loadFont, renderCaption, type FixedPlacement, type Placement } from './lib/render';
 import { canCopyImage, copyImage, inClaudeArtifact, prepareSave, saveImage } from './lib/save';
+import { ArtControls, type Texture } from './components/art/ArtControls';
+import { Backdrop } from './components/shared/Backdrop';
+import { artHeight, HD_SIZE, PREVIEW_SIZE, renderArt } from './lib/art/client';
+import { PALETTES, type ArtStyle } from './lib/art/styles';
 import { blobFromSrc, imageSrcFrom, PasteError, readClipboardImage } from './lib/input/clipboard';
 
 const PLACEMENTS: { id: Placement; label: string }[] = [
   { id: 'auto', label: 'Auto' },
   { id: 'center', label: 'Center' },
-  { id: 'top-left', label: 'Top left' },
-  { id: 'top-right', label: 'Top right' },
-  { id: 'bottom-left', label: 'Bottom left' },
-  { id: 'bottom-right', label: 'Bottom right' },
+  { id: 'top-left', label: 'Top Left' },
+  { id: 'top-right', label: 'Top Right' },
+  { id: 'bottom-left', label: 'Bottom Left' },
+  { id: 'bottom-right', label: 'Bottom Right' },
 ];
 
 const LABEL: Record<FixedPlacement, string> = {
@@ -21,19 +25,28 @@ const LABEL: Record<FixedPlacement, string> = {
   'bottom-right': 'bottom right',
 };
 
-function fileName(text: string): string {
+function fileName(text: string, type: string): string {
   const slug = text
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 40);
-  return `isaythingsinyellowtext${slug ? `-${slug}` : ''}.jpg`;
+  return `isaythingsinyellowtext${slug ? `-${slug}` : ''}.${type === 'image/png' ? 'png' : 'jpg'}`;
 }
 
 /** Stagger delay for the one-shot entrance animations in index.css. */
 const delay = (ms: number) => ({ '--d': `${ms}ms` }) as CSSProperties;
 
-const EMPTY_WORDS = 'your yellow text here'.split(' ');
+type Mode = 'photo' | 'art';
+const MODES: { id: Mode; label: string }[] = [
+  { id: 'photo', label: 'Your Photo' },
+  { id: 'art', label: 'Art Background' },
+];
+
+/** Shown until there is something of yours to show. It can't be saved. */
+const EXAMPLE = 'your yellow text here';
+const EXAMPLE_SIZE = 720;
+const NAME = ['i', 'say', 'things', 'in', 'yellow', 'text'];
 
 function useCanShareFiles(): boolean {
   return useMemo(() => {
@@ -65,7 +78,23 @@ export default function App() {
   // bumps on every new photo so the preview fades in once per photo, not on every re-render while typing
   const [photoKey, setPhotoKey] = useState(0);
   const [copied, setCopied] = useState(false);
-  const canCopy = useMemo(canCopyImage, []);
+  const canCopy = useMemo(() => canCopyImage(), []);
+
+  const [mode, setMode] = useState<Mode>('photo');
+  const [palette, setPalette] = useState(PALETTES[0]);
+  const [background, setBackground] = useState<ArtStyle>('oil');
+  const [texture, setTexture] = useState<Texture>('match');
+  const [working, setWorking] = useState<'save' | 'copy' | null>(null);
+  // changes when a different picture (not just different words) is ready, which replays the painting-in
+  const [paintKey, setPaintKey] = useState('');
+  const [needsWords, setNeedsWords] = useState(false);
+  const caption = useRef<HTMLTextAreaElement>(null);
+  const lastRender = useRef<Promise<unknown>>(Promise.resolve());
+  const finalRef = useRef<{ input: unknown; hd: boolean; text: string; blob: Promise<Blob> } | null>(null);
+
+  const isArt = mode === 'art';
+  const editing = isArt || !!bitmap;
+  const spot: FixedPlacement = placement === 'auto' ? 'center' : placement;
 
   const bitmapRef = useRef<ImageBitmap | null>(null);
   const urlRef = useRef<string | null>(null);
@@ -124,6 +153,7 @@ export default function App() {
         setShuffle(0);
         setCropPos(0.5);
         setBitmap(bmp);
+        setMode('photo');
         setPhotoKey((k) => k + 1);
       } catch {
         setError("Couldn't open that image. Try a JPG or PNG.");
@@ -180,31 +210,51 @@ export default function App() {
     }
   };
 
+  const artInput = useCallback(
+    (words: string) => ({
+      text: words,
+      placement: spot,
+      palette,
+      background,
+      texture: texture === 'match' ? background : texture,
+    }),
+    [spot, palette, background, texture],
+  );
+
   // Re-render whenever something changes
   useEffect(() => {
-    if (!bitmap) return;
     const run = ++runRef.current;
     setBusy(true);
     const timer = window.setTimeout(async () => {
+      // one at a time, so fast typing never piles up paintings nobody will see
+      await lastRender.current.catch(() => undefined);
+      if (run !== runRef.current) return;
+      const photo = !isArt && bitmap;
+      const job = photo
+        ? renderCaption({ bitmap: photo, text, placement, cropPos, hd, shuffle })
+        : renderArt(isArt ? artInput(text.trim() ? text : EXAMPLE) : { ...artInput(EXAMPLE), placement: 'center', square: true }, EXAMPLE_SIZE);
+      lastRender.current = job;
       try {
-        const out = await renderCaption({ bitmap, text, placement, cropPos, hd, shuffle });
+        const out = await job;
         if (run !== runRef.current) return;
-        const url = URL.createObjectURL(out.blob);
+        const blob = out instanceof Blob ? out : out.blob;
+        const url = URL.createObjectURL(blob);
         if (urlRef.current) URL.revokeObjectURL(urlRef.current);
         urlRef.current = url;
-        blobRef.current = out.blob;
+        blobRef.current = blob;
         setResultUrl(url);
-        setChosen(out.placement);
-        setSize(out.size);
+        setChosen(out instanceof Blob ? null : out.placement);
+        setSize(out instanceof Blob ? (hd ? HD_SIZE : PREVIEW_SIZE) : out.size);
+        setPaintKey(photo ? `photo-${photoKey}` : [palette.id, background, texture].join());
         setError(null);
       } catch {
-        if (run === runRef.current) setError('Something went wrong while making the image.');
+        if (run === runRef.current) setError("Couldn't make the image. Try again, or pick another photo or style.");
       } finally {
         if (run === runRef.current) setBusy(false);
       }
     }, 120);
     return () => window.clearTimeout(timer);
-  }, [bitmap, text, placement, cropPos, hd, shuffle]);
+  }, [isArt, bitmap, photoKey, text, placement, cropPos, hd, shuffle, artInput, palette, background, texture]);
 
   // Free memory if the page is closed
   useEffect(() => {
@@ -216,23 +266,72 @@ export default function App() {
     return () => window.removeEventListener('pagehide', onHide);
   }, []);
 
-  const save = async () => {
-    const blob = blobRef.current;
-    if (!blob) return;
-    const outcome = await saveImage(blob, fileName(text));
-    if (outcome === 'saved') clearAll('Saved. Your photo has been removed from this page.');
-    else if (outcome === 'unavailable')
-      setError('Saving is not available here. Long-press or right-click the preview to save it.');
+  /** The art again, bigger and lossless. Painted once per picture, then shared by Save and Copy. */
+  const paintFinal = useCallback((): Promise<Blob> => {
+    const ready = finalRef.current;
+    if (ready && ready.input === artInput && ready.hd === hd && ready.text === text) return ready.blob;
+    const input = artInput(text);
+    const small = () => renderArt(input, PREVIEW_SIZE, true);
+    // falls back to the smaller size if the device runs out of memory
+    const blob = hd ? renderArt(input, HD_SIZE, true).catch(small) : small();
+    const entry = { input: artInput, hd, text, blob };
+    finalRef.current = entry;
+    blob.catch(() => {
+      if (finalRef.current === entry) finalRef.current = null;
+    });
+    return blob;
+  }, [artInput, hd, text]);
+
+  // computers get it ready during a pause, so Save and Copy answer right away; phones wait for the tap
+  useEffect(() => {
+    if (!isArt || !text.trim() || busy || !window.matchMedia('(pointer: fine)').matches) return;
+    const timer = window.setTimeout(() => void paintFinal().catch(() => undefined), 900);
+    return () => window.clearTimeout(timer);
+  }, [isArt, text, busy, paintFinal]);
+
+  /** Art without words has nothing of yours in it yet, so point at the caption instead. */
+  const hasWords = () => {
+    if (!isArt || text.trim()) return true;
+    setNeedsWords(true);
+    caption.current?.focus();
+    return false;
   };
 
-  // copying keeps the photo on the page, so the caption can still be tweaked and copied again
-  const copy = async () => {
-    const blob = blobRef.current;
-    if (!blob) return;
+  const save = async () => {
+    if (!blobRef.current || !hasWords()) return;
     setError(null);
-    if (await copyImage(blob)) {
+    setNotice(null);
+    setWorking('save');
+    try {
+      const blob = isArt ? await paintFinal() : blobRef.current;
+      const outcome = await saveImage(blob, fileName(text, blob.type));
+      if (outcome === 'saved') {
+        if (isArt) setNotice('Saved.');
+        else clearAll('Saved. Your photo has been removed from this page.');
+      } else if (outcome === 'unavailable')
+        setError('Saving is not available here. Long-press or right-click the preview to save it.');
+    } catch {
+      setError("Couldn't save the image. Try again.");
+    } finally {
+      setWorking(null);
+    }
+  };
+
+  // copying keeps everything on the page, so the caption can still be tweaked and copied again
+  const copy = async () => {
+    if (!blobRef.current || !hasWords()) return;
+    setError(null);
+    setNotice(null);
+    setWorking('copy');
+    // handed over as a promise, because browsers want the clipboard asked for right at the tap
+    const full = isArt
+      ? paintFinal()
+      : renderCaption({ bitmap: bitmap!, text, placement, cropPos, hd, shuffle, lossless: true }).then((o) => o.blob);
+    const ok = await copyImage(full);
+    setWorking(null);
+    if (ok) {
       setCopied(true);
-      setNotice('Copied. Paste it into Facebook with Ctrl+V, or long-press and Paste.');
+      setNotice('Copied in full quality. Paste it into Facebook with Ctrl+V, or long-press and Paste.');
       window.setTimeout(() => setCopied(false), 2000);
     } else {
       setError("Couldn't copy the image here. Use Save Image instead.");
@@ -241,13 +340,15 @@ export default function App() {
 
   const share = async () => {
     const blob = blobRef.current;
-    if (!blob) return;
-    const file = new File([blob], fileName(text), { type: 'image/jpeg' });
+    if (!blob || !hasWords()) return;
+    // the preview, because phones only allow sharing for a moment after the tap
+    const file = new File([blob], fileName(text, blob.type), { type: blob.type });
     try {
       await navigator.share({ files: [file] });
-      clearAll('Shared. Your photo has been removed from this page.');
+      if (isArt) setNotice('Shared.');
+      else clearAll('Shared. Your photo has been removed from this page.');
     } catch (e) {
-      if ((e as DOMException)?.name !== 'AbortError') setError('Sharing failed. Try Save instead.');
+      if ((e as DOMException)?.name !== 'AbortError') setError('Sharing failed. Try Save Image instead.');
     }
   };
 
@@ -257,98 +358,176 @@ export default function App() {
     void loadFile(e.dataTransfer.files?.[0]);
   };
 
-  return (
-    <div className="page">
-      <header className="top fade-down">
-        <img src={logo} alt="" className="logo" width={40} height={40} />
-        <h1 className="brand">isaythingsinyellowtext</h1>
-      </header>
+  const waiting = busy || working !== null;
+  const messages = (
+    <>
+      {notice && (
+        <p key={notice} className="notice pop-in" role="status">
+          {notice}
+        </p>
+      )}
+      {error && (
+        <p key={error} className="error pop-in" role="alert">
+          {error}
+        </p>
+      )}
+    </>
+  );
 
-      <main className="layout">
-        <section className="controls fade-up" style={delay(80)} aria-label="Make your image">
-          {!bitmap ? (
-            <>
-            <label
-              className={`drop fade-up${dragging ? ' is-drag' : ''}`}
-              onDragOver={(e) => {
-                e.preventDefault();
-                setDragging(true);
-              }}
-              onDragLeave={() => setDragging(false)}
-              onDrop={onDrop}
-            >
+  return (
+    <>
+      <Backdrop style={background} />
+      <div
+        className="page"
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
+        }}
+        onDrop={onDrop}
+      >
+        <header className="top">
+          <img src={logo} alt="" className="logo" width={56} height={56} />
+          <h1 className="brand" aria-label={NAME.join('')}>
+            {NAME.map((w, i) => (
+              <span key={w} className={`brand-word${w === 'yellow' ? ' is-yellow' : ''}`} style={delay(120 + i * 70)} aria-hidden="true">
+                {w}
+              </span>
+            ))}
+          </h1>
+        </header>
+
+        <main className="column">
+          <div className="modes" role="radiogroup" aria-label="What goes behind your words">
+            {MODES.map((m) => (
+              <label key={m.id} className="mode">
+                <input
+                  type="radio"
+                  name="mode"
+                  className="sr-only"
+                  checked={mode === m.id}
+                  onChange={() => {
+                    setMode(m.id);
+                    setNotice(null);
+                    setError(null);
+                    setNeedsWords(false);
+                  }}
+                />
+                <span>{m.label}</span>
+              </label>
+            ))}
+          </div>
+
+          <section className={`preview${editing ? ' is-editing' : ''}`} aria-label="Preview">
+            <div className={`frame${isArt ? ' is-art' : ''}${waiting ? ' is-busy' : ''}${dragging ? ' is-drag' : ''}`}>
+              {resultUrl && (
+                <img
+                  key={paintKey}
+                  className="paint-in"
+                  src={resultUrl}
+                  alt={editing && text.trim() ? `Preview: ${text}` : 'Example: your yellow text here'}
+                />
+              )}
+            </div>
+            {resultUrl && (
+              <p className="meta">{editing && (!isArt || text.trim()) ? `${size} × ${isArt ? artHeight(size) : size}` : 'Example'}</p>
+            )}
+          </section>
+
+          {!editing ? (
+            <section className="start" aria-label="Add a photo">
               <input
                 ref={fileInput}
+                id="photo"
                 type="file"
                 accept="image/*"
                 className="sr-only"
                 onChange={(e) => void loadFile(e.target.files?.[0])}
               />
-              <span className="drop-title">Choose a photo</span>
-              <span className="drop-sub">or drop / paste it here</span>
-            </label>
-            <button type="button" className="btn fade-up" style={delay(60)} onClick={() => void pasteButton()}>
-              Paste Image
-            </button>
-            </>
+              <label htmlFor="photo" className="btn primary">
+                Choose Photo
+              </label>
+              <button type="button" className="btn" onClick={() => void pasteButton()}>
+                Paste Image
+              </button>
+              {messages}
+              <p className="hint">You can also drop a photo anywhere on this page.</p>
+            </section>
           ) : (
-            <>
-              <div className="field fade-up" style={delay(0)}>
+            <section className="controls" aria-label="Make your image">
+              <div className="field">
                 <label htmlFor="caption" className="label">
                   Caption
                 </label>
                 <textarea
+                  ref={caption}
                   id="caption"
                   className="caption"
                   rows={3}
                   value={text}
                   placeholder="type what you wanna say…"
-                  onChange={(e) => setText(e.target.value)}
-                  autoFocus
+                  aria-invalid={needsWords}
+                  aria-describedby="caption-help"
+                  onChange={(e) => {
+                    setText(e.target.value);
+                    setNeedsWords(false);
+                  }}
                 />
-                <p className="hint">Long text goes to a new line on its own. Press Enter to break it yourself.</p>
+                <p id="caption-help" className={needsWords ? 'field-error' : 'hint'} role={needsWords ? 'alert' : undefined}>
+                  {needsWords
+                    ? 'Type your words first, then save or copy.'
+                    : 'Long text goes to a new line on its own. Press Enter to break it yourself.'}
+                </p>
               </div>
 
-              <div className="field fade-up" style={delay(60)}>
-                <span className="label" id="place-label">
-                  Text position
-                </span>
-                <div className="chips" role="radiogroup" aria-labelledby="place-label">
-                  {PLACEMENTS.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={placement === p.id}
-                      className={`chip${placement === p.id ? ' is-on' : ''}`}
-                      onClick={() => {
-                        setPlacement(p.id);
-                        setShuffle(0);
-                      }}
-                    >
-                      {p.label}
-                    </button>
+              {isArt && (
+                <ArtControls
+                  palette={palette}
+                  background={background}
+                  texture={texture}
+                  onPalette={setPalette}
+                  onBackground={setBackground}
+                  onTexture={setTexture}
+                />
+              )}
+
+              <fieldset className="field">
+                <legend className="label">Text position</legend>
+                <div className="chips">
+                  {PLACEMENTS.filter((p) => !isArt || p.id !== 'auto').map((p) => (
+                    <label key={p.id} className="chip">
+                      <input
+                        type="radio"
+                        name="placement"
+                        className="sr-only"
+                        checked={(isArt ? spot : placement) === p.id}
+                        onChange={() => {
+                          setPlacement(p.id);
+                          setShuffle(0);
+                        }}
+                      />
+                      <span>{p.label}</span>
+                    </label>
                   ))}
                 </div>
-                {placement === 'auto' && (
-                  <div className="auto-row fade-in">
+                {!isArt && placement === 'auto' && (
+                  <div className="auto-row">
                     <span className="hint">
                       {chosen && text.trim() ? `Picked: ${LABEL[chosen]}` : 'Picks the darkest, calmest spot.'}
                     </span>
-                    <button
-                      type="button"
-                      className="link"
-                      onClick={() => setShuffle((n) => n + 1)}
-                      disabled={!text.trim()}
-                    >
-                      Try another spot
-                    </button>
+                    {text.trim() && (
+                      <button type="button" className="link" onClick={() => setShuffle((n) => n + 1)}>
+                        Try Another Spot
+                      </button>
+                    )}
                   </div>
                 )}
-              </div>
+              </fieldset>
 
-              {isPortraitOrLandscape && (
-                <div className="field fade-up" style={delay(120)}>
+              {!isArt && isPortraitOrLandscape && (
+                <div className="field">
                   <label htmlFor="crop" className="label">
                     Crop position
                   </label>
@@ -364,67 +543,42 @@ export default function App() {
                 </div>
               )}
 
-              <label className="toggle fade-up" style={delay(180)}>
+              <label className="toggle">
                 <input type="checkbox" checked={hd} onChange={(e) => setHd(e.target.checked)} />
-                <span>Export at 1080 × 1080 or bigger</span>
+                <span>{isArt ? `Save and copy at ${HD_SIZE} × ${artHeight(HD_SIZE)}` : 'Export at 1080 × 1080 or bigger'}</span>
               </label>
 
-              <div className="actions fade-up" style={delay(240)}>
-                <button type="button" className="btn primary" onClick={() => void save()} disabled={!resultUrl || busy}>
-                  Save Image
+              <div className="actions">
+                <button type="button" className="btn primary" onClick={() => void save()} disabled={!resultUrl || waiting} aria-busy={waiting}>
+                  {working === 'save' ? 'Saving…' : 'Save Image'}
                 </button>
                 {canCopy && (
-                  <button type="button" className="btn" onClick={() => void copy()} disabled={!resultUrl || busy}>
-                    {copied ? 'Copied!' : 'Copy Image'}
+                  <button type="button" className="btn" onClick={() => void copy()} disabled={!resultUrl || waiting} aria-busy={waiting}>
+                    {working === 'copy' ? 'Copying…' : copied ? 'Copied!' : 'Copy Image'}
                   </button>
                 )}
                 {canShare && (
-                  <button type="button" className="btn" onClick={() => void share()} disabled={!resultUrl || busy}>
+                  <button type="button" className="btn" onClick={() => void share()} disabled={!resultUrl || waiting} aria-busy={waiting}>
                     Share
                   </button>
                 )}
-                <button type="button" className="btn ghost" onClick={() => clearAll(null)}>
-                  Generate again
-                </button>
               </div>
-            </>
+              {messages}
+              {!isArt && (
+                <button type="button" className="link start-over" onClick={() => clearAll(null)}>
+                  Remove Photo
+                </button>
+              )}
+            </section>
           )}
 
           <p className="privacy">
-            Your photo stays on your device. It is never uploaded or saved, and it is removed when you save,
-            share or tap Generate again.
+            {isArt
+              ? 'Everything is painted on your device. Your words are never uploaded.'
+              : 'Your photo stays on your device. It is never uploaded, and it is removed when you save, share or tap Remove Photo.'}
           </p>
-          {notice && (
-            <p key={notice} className="notice pop-in" role="status">
-              {notice}
-            </p>
-          )}
-          {error && (
-            <p key={error} className="error pop-in" role="alert">
-              {error}
-            </p>
-          )}
-        </section>
-
-        <section className="preview fade-up" style={delay(160)} aria-label="Preview">
-          <div className={`frame${busy ? ' is-busy' : ''}`}>
-            {resultUrl ? (
-              <img key={photoKey} className="photo-in" src={resultUrl} alt={text ? `Preview: ${text}` : 'Preview'} />
-            ) : (
-              <div className="empty fade-in">
-                <span className="empty-text" aria-label="your yellow text here">
-                  {EMPTY_WORDS.map((w, i) => (
-                    <span key={i} className="word" style={delay(320 + i * 140)} aria-hidden="true">
-                      {w}
-                    </span>
-                  ))}
-                </span>
-              </div>
-            )}
-          </div>
-          {resultUrl && size > 0 && <p className="meta fade-in">{size} × {size}</p>}
-        </section>
-      </main>
-    </div>
+        </main>
+      </div>
+    </>
   );
 }

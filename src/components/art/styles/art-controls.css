@@ -1,0 +1,94 @@
+.picks {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px 8px;
+}
+
+.picks-colors {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.pick {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.pick-art {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  padding: 4px;
+  background: var(--paper);
+  /* cut by hand, so no two sides are quite straight */
+  clip-path: polygon(2% 3%, 52% 0, 98% 2%, 100% 55%, 97% 98%, 45% 100%, 3% 97%, 0 48%);
+  transition: transform 0.16s var(--ease-out);
+}
+
+.pick:nth-child(even) .pick-art {
+  clip-path: polygon(0 1%, 46% 3%, 99% 0, 97% 47%, 100% 99%, 55% 97%, 1% 100%, 3% 52%);
+}
+
+.pick-art canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pick-color {
+  border: 4px solid var(--paper);
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.pick-color.has-edge {
+  -webkit-text-stroke: 3px var(--blue-dark);
+  paint-order: stroke fill;
+}
+
+.pick-name {
+  font-size: 0.75rem;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--soft);
+}
+
+/* the chosen one gets a swipe of yellow paint under it */
+.pick::after {
+  content: '';
+  height: 5px;
+  background: var(--yellow);
+  clip-path: polygon(0 40%, 30% 10%, 70% 0, 100% 30%, 96% 80%, 60% 70%, 25% 100%, 3% 90%);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.24s steps(4, end);
+}
+
+.pick:has(input:checked)::after {
+  transform: none;
+}
+
+.pick:has(input:checked) .pick-name {
+  color: var(--white);
+  font-weight: 600;
+}
+
+.pick:active .pick-art {
+  transform: scale(0.95);
+}
+
+.pick:has(input:focus-visible) {
+  outline: 3px solid var(--yellow);
+  outline-offset: 4px;
+}
+
+@media (hover: hover) {
+  .pick:hover .pick-art {
+    animation: pop 0.22s var(--ease-out);
+  }
+}
