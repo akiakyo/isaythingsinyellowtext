@@ -59,18 +59,14 @@ async function toBlob(
   size: number,
   type: string,
   quality?: number,
-  height = size,
   emoji: Emoji[] = [],
   sign?: (canvas: HTMLCanvasElement) => Promise<void>,
 ): Promise<Blob> {
   const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = height;
-  // painted as a square, then trimmed evenly at the top and bottom
+  canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d')!;
-  const shift = (height - size) / 2;
-  ctx.putImageData(new ImageData(pixels, size, size), 0, shift);
-  drawEmoji(ctx, emoji, size, shift);
+  ctx.putImageData(new ImageData(pixels, size, size), 0, 0);
+  drawEmoji(ctx, emoji, size);
   try {
     await sign?.(canvas);
     return await new Promise<Blob>((resolve, reject) =>
@@ -81,11 +77,8 @@ async function toBlob(
   }
 }
 
-/** The preview is quick and small. Saving and copying paint the same picture again, bigger and lossless. */
-export const PREVIEW_SIZE = 1080;
-export const HD_SIZE = 2160;
-/** Art images are 6:5 with small words and a lot of room around them (aky, 2026-12-31). */
-export const artHeight = (width: number) => (width * 5) / 6;
+/** Art and convo images are always 1080 × 1080 (aky, 2026-12-31). Saving and copying paint the same picture again, lossless. */
+export const ART_SIZE = 1080;
 
 export interface ArtInput {
   text: string;
@@ -94,11 +87,11 @@ export interface ArtInput {
   background: ArtStyle;
   texture: ArtStyle;
   lettering: Lettering;
-  /** The example on the photo tab is 1:1, like the photos. */
-  square?: boolean;
+  /** The example on the photo tab has no watermark. */
+  unsigned?: boolean;
 }
 
-export async function renderArt(input: ArtInput, size = PREVIEW_SIZE, lossless = false): Promise<Blob> {
+export async function renderArt(input: ArtInput, size = ART_SIZE, lossless = false): Promise<Blob> {
   await loadArtFont();
   const { palette } = input;
   const letters = input.text.trim() ? letterMask(input.text, input.placement, input.lettering, size) : null;
@@ -113,19 +106,17 @@ export async function renderArt(input: ArtInput, size = PREVIEW_SIZE, lossless =
       ? { alpha: letters.alpha, px: letters.px, style: input.texture, color: palette.text, edge: palette.edge }
       : undefined,
   });
-  const height = input.square ? size : artHeight(size);
-  const sign = input.square ? undefined : drawWatermark;
+  const sign = input.unsigned ? undefined : drawWatermark;
   return lossless
-    ? toBlob(pixels, size, 'image/png', undefined, height, letters?.emoji, sign)
-    : toBlob(pixels, size, 'image/jpeg', 0.92, height, letters?.emoji, sign);
+    ? toBlob(pixels, size, 'image/png', undefined, letters?.emoji, sign)
+    : toBlob(pixels, size, 'image/jpeg', 0.92, letters?.emoji, sign);
 }
 
-export interface ConvoInput extends Omit<ArtInput, 'text' | 'placement' | 'square'> {
+export interface ConvoInput extends Omit<ArtInput, 'text' | 'placement' | 'unsigned'> {
   messages: Message[];
 }
 
-/** Also says how tall it came out, because long convos turn square. */
-export async function renderConvo(input: ConvoInput, size = PREVIEW_SIZE, lossless = false) {
+export async function renderConvo(input: ConvoInput, size = ART_SIZE, lossless = false): Promise<Blob> {
   await loadArtFont();
   const { palette, lettering } = input;
   const layout = layoutConvo(input.messages, lettering);
@@ -145,15 +136,13 @@ export async function renderConvo(input: ConvoInput, size = PREVIEW_SIZE, lossle
       solid: 0.85,
     },
   });
-  const height = Math.round((layout.height * size) / 1080);
   const finish = async (canvas: HTMLCanvasElement) => {
     drawConvo(canvas, layout, palette, lettering);
     await drawWatermark(canvas);
   };
-  const blob = lossless
-    ? await toBlob(pixels, size, 'image/png', undefined, height, [], finish)
-    : await toBlob(pixels, size, 'image/jpeg', 0.92, height, [], finish);
-  return { blob, height: layout.height };
+  return lossless
+    ? toBlob(pixels, size, 'image/png', undefined, [], finish)
+    : toBlob(pixels, size, 'image/jpeg', 0.92, [], finish);
 }
 
 /** Yellow letters made of a texture, on nothing. Everything is in units of a 1080 square. */

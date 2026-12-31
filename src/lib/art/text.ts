@@ -14,8 +14,6 @@ import type { Lettering } from './styles';
 const FAMILY = 'IsayArtSerif';
 const EXTENDED = 'U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20C0';
 const U = 1080;
-/** The picture is 6:5, so this much of the square is trimmed off the top and bottom. */
-const TRIM = 90;
 const MARGIN = 84;
 const SIZE = 70;
 const LEADING: Record<Lettering, number> = { hand: 1.7, serif: 1.5 };
@@ -199,7 +197,7 @@ export function letterMask(text: string, placement: FixedPlacement, lettering: L
   const box = ctx.measureText('Hgy');
   const lead = px * LEADING[lettering];
   const height = box.actualBoundingBoxAscent + lead * (lines.length - 1) + box.actualBoundingBoxDescent;
-  const top = placement === 'center' ? (U - height) / 2 : placement.startsWith('top') ? TRIM + MARGIN : U - TRIM - MARGIN - height;
+  const top = placement === 'center' ? (U - height) / 2 : placement.startsWith('top') ? MARGIN : U - MARGIN - height;
   const side = placement === 'center' ? 'center' : placement.endsWith('right') ? 'right' : 'left';
   const emoji: Emoji[] = [];
   lines.forEach((line, i) => {
@@ -218,9 +216,8 @@ export function letterMask(text: string, placement: FixedPlacement, lettering: L
 }
 
 /** Puts the emoji on top of the finished painting. */
-export function drawEmoji(ctx: CanvasRenderingContext2D, emoji: Emoji[], size: number, shift: number) {
+export function drawEmoji(ctx: CanvasRenderingContext2D, emoji: Emoji[], size: number) {
   ctx.save();
-  ctx.translate(0, shift);
   ctx.scale(size / U, size / U);
   for (const e of emoji) {
     ctx.font = font(e.px);

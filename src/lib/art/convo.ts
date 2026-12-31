@@ -25,8 +25,6 @@ interface Bubble {
 export interface ConvoLayout {
   bubbles: Bubble[];
   px: number;
-  /** Height of the picture when it is 1080 wide. */
-  height: number;
 }
 
 const U = 1080;
@@ -64,21 +62,19 @@ function place(ctx: CanvasRenderingContext2D, messages: Message[], lettering: Le
   return { bubbles, total: y };
 }
 
-/** 6:5 like the other art. A long convo gets smaller letters, and then a square picture. */
+/** A long convo gets smaller letters until it fits. */
 export function layoutConvo(messages: Message[], lettering: Lettering): ConvoLayout {
   const ctx = document.createElement('canvas').getContext('2d')!;
   let px = 46;
-  let height = 900;
+  const room = U - TOP - BOTTOM;
   let placed = place(ctx, messages, lettering, px);
-  for (; placed.total > height - TOP - BOTTOM && px > 18; ) {
-    if (px <= 38) height = U;
-    if (placed.total <= height - TOP - BOTTOM) break;
+  while (placed.total > room && px > 18) {
     px -= 2;
     placed = place(ctx, messages, lettering, px);
   }
-  const top = TOP + Math.max(0, (height - TOP - BOTTOM - placed.total) / 2);
+  const top = TOP + Math.max(0, (room - placed.total) / 2);
   placed.bubbles.forEach((b) => (b.y += top));
-  return { bubbles: placed.bubbles, px, height };
+  return { bubbles: placed.bubbles, px };
 }
 
 function bubblePath(ctx: CanvasRenderingContext2D, b: Bubble, px: number) {
@@ -96,8 +92,6 @@ export function bubbleMask(layout: ConvoLayout, size: number): Uint8ClampedArray
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
   ctx.scale(size / U, size / U);
-  // pictures are painted square and trimmed evenly at the top and bottom
-  ctx.translate(0, (U - layout.height) / 2);
   for (const b of layout.bubbles) {
     if (b.side !== 'me') continue;
     bubblePath(ctx, b, layout.px);

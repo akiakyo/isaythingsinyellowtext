@@ -1,15 +1,15 @@
 # isaythingsinyellowtext
 
-Put your words on a photo in yellow text, or on a painted background, and save it. Photos come out square (1:1), art images 6:5.
+Put your words on a photo in yellow text, or on a painted background, and save it. Every image comes out square (1:1).
 
 Built with React + TypeScript + Vite. Everything runs in the browser. There is no backend.
 
 ## Features
 
 - **Art backgrounds.** No photo needed: pick one of seven pairs of white, yellow and blue, one of ten painted backgrounds (oil, paper, linocut, thread, dry brush, mosaic, chalk, watercolor, halftone, engraving) and a text texture that matches it or doesn't.
-- **Convo.** Type up to 12 messages, choose who said each one, and they turn into chat bubbles in the same colors, backgrounds and lettering. Your own bubbles are painted in the texture. Long convos come out square.
+- **Convo.** Type up to 12 messages, choose who said each one, and they turn into chat bubbles in the same colors, backgrounds and lettering. Your own bubbles are painted in the texture. Long convos get smaller letters so they fit.
 - **Watermark.** Every image is signed at the bottom with the logo and "say things in yellow text".
-- **Full-quality copy.** Copy Image gives a lossless PNG. Art images save and copy at 2160 × 1800 (toggle).
+- **Full-quality copy.** Copy Image gives a lossless PNG. Art and convo images are always 1080 × 1080.
 - **1:1 output.** Photos are cropped to a square, and a slider moves the crop on portrait or landscape photos.
 - **The yellow text look.** Times New Roman style serif (bundled Liberation Serif, so it looks the same on every phone), squeezed to 86% width, yellow `#FFD600`, slightly soft, with a big diffuse drop shadow, a tight shadow and a light JPEG crunch.
 - **Text position.** Center, top left, top right, bottom left or bottom right. **Auto** picks the darkest, calmest spot, and "Try Another Spot" cycles through the others.

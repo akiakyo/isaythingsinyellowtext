@@ -4,11 +4,11 @@ import { font } from './text';
 
 /** The small signature at the bottom. The logo is the "i", so it reads "i say things in yellow text" (aky, 2026-12-31). */
 const WORDS = 'say things in yellow text';
-const PX = 24;
-const LOGO = 30;
-const GAP = 8;
+const PX = 17;
+const LOGO = 21;
+const GAP = 6;
 /** From the bottom edge of the picture to the middle of the line. */
-const UP = 42;
+const UP = 34;
 /** Faint, so the words stay the main thing (aky, 2026-12-31). */
 const OPACITY = 0.5;
 
@@ -45,7 +45,7 @@ export async function drawWatermark(canvas: HTMLCanvasElement) {
   if (logo) {
     ctx.imageSmoothingQuality = 'high';
     ctx.beginPath();
-    ctx.roundRect(x, y - LOGO / 2, LOGO, LOGO, 5);
+    ctx.roundRect(x, y - LOGO / 2, LOGO, LOGO, 4);
     ctx.save();
     ctx.clip();
     ctx.drawImage(logo, x, y - LOGO / 2, LOGO, LOGO);
@@ -54,7 +54,7 @@ export async function drawWatermark(canvas: HTMLCanvasElement) {
   // white on every picture, whatever its colors (aky, 2026-12-31)
   ctx.fillStyle = `rgb(${RAMPS.white.base.join()})`;
   ctx.shadowColor = 'rgb(15 15 25 / 0.9)';
-  ctx.shadowBlur = 5 * k;
+  ctx.shadowBlur = 4 * k;
   ctx.shadowOffsetY = k;
   // drawn a few times to build up the shadow, or white disappears on a bright picture
   for (let i = 0; i < 4; i++) ctx.fillText(WORDS, x + lead, y + PX * 0.3);

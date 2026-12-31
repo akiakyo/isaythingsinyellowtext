@@ -6,7 +6,7 @@ import { ConvoEditor, newRow, type Row } from './components/convo/ConvoEditor';
 import { ArtControls, type Texture } from './components/art/ArtControls';
 import { PhotoTexture } from './components/photo/PhotoTexture';
 import { Backdrop } from './components/shared/Backdrop';
-import { artHeight, HD_SIZE, PREVIEW_SIZE, renderArt, renderConvo } from './lib/art/client';
+import { ART_SIZE, renderArt, renderConvo } from './lib/art/client';
 import type { Message } from './lib/art/convo';
 import { PALETTES, type ArtStyle, type Lettering } from './lib/art/styles';
 import { blobFromSrc, imageSrcFrom, PasteError, readClipboardImage } from './lib/input/clipboard';
@@ -103,11 +103,9 @@ export default function App() {
   const [needsWords, setNeedsWords] = useState(false);
   const caption = useRef<HTMLTextAreaElement>(null);
   const lastRender = useRef<Promise<unknown>>(Promise.resolve());
-  const finalRef = useRef<{ input: unknown; hd: boolean; text: string; blob: Promise<Blob> } | null>(null);
+  const finalRef = useRef<{ input: unknown; text: string; blob: Promise<Blob> } | null>(null);
 
   const [rows, setRows] = useState<Row[]>(() => [newRow('them'), newRow('me')]);
-  // how tall the painted picture is when it is 1080 wide
-  const [tall, setTall] = useState(artHeight(PREVIEW_SIZE));
 
   const isConvo = mode === 'convo';
   /** Anything painted here, with or without bubbles. */
@@ -248,13 +246,12 @@ export default function App() {
   );
 
   const paintArt = useCallback(
-    async (typed: string, size: number, lossless: boolean) => {
+    async (typed: string, lossless: boolean) => {
       if (isConvo) {
         const messages: Message[] = typed ? JSON.parse(typed) : EXAMPLE_CONVO;
-        return renderConvo({ ...artInput(''), messages }, size, lossless);
+        return renderConvo({ ...artInput(''), messages }, ART_SIZE, lossless);
       }
-      const blob = await renderArt(artInput(typed.trim() ? typed : EXAMPLE), size, lossless);
-      return { blob, height: artHeight(PREVIEW_SIZE) };
+      return renderArt(artInput(typed.trim() ? typed : EXAMPLE), ART_SIZE, lossless);
     },
     [isConvo, artInput],
   );
@@ -271,8 +268,8 @@ export default function App() {
       const job = photo
         ? renderCaption({ bitmap: photo, text: words, placement, cropPos, hd, shuffle, texture: photoTexture })
         : isArt
-          ? paintArt(words, PREVIEW_SIZE, false)
-          : renderArt({ ...artInput(EXAMPLE), placement: 'center', lettering: 'serif', square: true }, EXAMPLE_SIZE);
+          ? paintArt(words, false)
+          : renderArt({ ...artInput(EXAMPLE), placement: 'center', lettering: 'serif', unsigned: true }, EXAMPLE_SIZE);
       lastRender.current = job;
       try {
         const out = await job;
@@ -284,8 +281,7 @@ export default function App() {
         blobRef.current = blob;
         setResultUrl(url);
         setChosen('placement' in out ? out.placement : null);
-        setSize('placement' in out ? out.size : hd ? HD_SIZE : PREVIEW_SIZE);
-        if ('height' in out) setTall(out.height);
+        setSize('placement' in out ? out.size : ART_SIZE);
         setPaintKey(photo ? `photo-${photoKey}` : [isConvo, palette.id, background, texture, lettering].join());
         setError(null);
       } catch {
@@ -307,21 +303,18 @@ export default function App() {
     return () => window.removeEventListener('pagehide', onHide);
   }, []);
 
-  /** The art again, bigger and lossless. Painted once per picture, then shared by Save and Copy. */
+  /** The art again, lossless. Painted once per picture, then shared by Save and Copy. */
   const paintFinal = useCallback((): Promise<Blob> => {
     const ready = finalRef.current;
-    if (ready && ready.input === paintArt && ready.hd === hd && ready.text === words) return ready.blob;
-    const at = (size: number) => paintArt(words, size, true).then((o) => o.blob);
-    const small = () => at(PREVIEW_SIZE);
-    // falls back to the smaller size if the device runs out of memory
-    const blob = hd ? at(HD_SIZE).catch(small) : small();
-    const entry = { input: paintArt, hd, text: words, blob };
+    if (ready && ready.input === paintArt && ready.text === words) return ready.blob;
+    const blob = paintArt(words, true);
+    const entry = { input: paintArt, text: words, blob };
     finalRef.current = entry;
     blob.catch(() => {
       if (finalRef.current === entry) finalRef.current = null;
     });
     return blob;
-  }, [paintArt, hd, words]);
+  }, [paintArt, words]);
 
   // computers get it ready during a pause, so Save and Copy answer right away; phones wait for the tap
   useEffect(() => {
@@ -379,7 +372,7 @@ export default function App() {
     setWorking(null);
     if (ok) {
       setCopied(true);
-      // the real size of what was copied, since a phone low on memory falls back to a smaller one
+      // the real size of what was copied
       const { width, height } = await createImageBitmap(await full);
       setNotice(`Copied at ${width} × ${height}. Paste it into Facebook with Ctrl+V, or long-press and Paste.`);
       window.setTimeout(() => setCopied(false), 2000);
@@ -472,7 +465,6 @@ export default function App() {
 
           <section className={`preview${editing ? ' is-editing' : ''}`} aria-label="Preview">
             <div
-              style={isArt ? { aspectRatio: `1080 / ${tall}` } : undefined}
               className={`frame${waiting ? ' is-busy' : ''}${dragging ? ' is-drag' : ''}`}>
               {resultUrl && (
                 <img
@@ -490,7 +482,7 @@ export default function App() {
               )}
             </div>
             {resultUrl && (
-              <p className="meta">{editing && (!isArt || words.trim()) ? `${size} × ${isArt ? Math.round((size * tall) / PREVIEW_SIZE) : size}` : 'Example'}</p>
+              <p className="meta">{editing && (!isArt || words.trim()) ? `${size} × ${size}` : 'Example'}</p>
             )}
           </section>
 
@@ -619,10 +611,12 @@ export default function App() {
                 </div>
               )}
 
-              <label className="toggle">
-                <input type="checkbox" checked={hd} onChange={(e) => setHd(e.target.checked)} />
-                <span>{isArt ? `Save and copy at ${HD_SIZE} × ${(HD_SIZE * tall) / PREVIEW_SIZE}` : 'Export at 1080 × 1080 or bigger'}</span>
-              </label>
+              {!isArt && (
+                <label className="toggle">
+                  <input type="checkbox" checked={hd} onChange={(e) => setHd(e.target.checked)} />
+                  <span>Export at 1080 × 1080 or bigger</span>
+                </label>
+              )}
 
               <div className="actions">
                 <button type="button" className="btn primary" onClick={() => void save()} disabled={!resultUrl || waiting} aria-busy={waiting}>
