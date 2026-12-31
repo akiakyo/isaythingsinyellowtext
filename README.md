@@ -8,7 +8,7 @@ Built with React + TypeScript + Vite. Everything runs in the browser. There is n
 
 - **Art backgrounds.** No photo needed: pick one of seven pairs of white, yellow and blue, one of ten painted backgrounds (oil, paper, linocut, thread, dry brush, mosaic, chalk, watercolor, halftone, engraving) and a text texture that matches it or doesn't.
 - **Convo.** Type up to 12 messages, choose who said each one, and they turn into chat bubbles in the same colors, backgrounds and lettering. Your own bubbles are painted in the texture. Long convos get smaller letters so they fit.
-- **Watermark.** Every image is signed at the bottom with the logo and "say things in yellow text".
+- **Watermark.** Images are signed at the bottom with the logo and "say things in yellow text". A toggle turns it off.
 - **Full-quality copy.** Copy Image gives a lossless PNG. Art and convo images are always 1080 × 1080.
 - **1:1 output.** Photos are cropped to a square, and a slider moves the crop on portrait or landscape photos.
 - **The yellow text look.** Times New Roman style serif (bundled Liberation Serif, so it looks the same on every phone), squeezed to 86% width, yellow `#FFD600`, slightly soft, with a big diffuse drop shadow, a tight shadow and a light JPEG crunch.

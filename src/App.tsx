@@ -78,6 +78,8 @@ export default function App() {
   const [shuffle, setShuffle] = useState(0);
   const [cropPos, setCropPos] = useState(0.5);
   const [hd, setHd] = useState(true);
+  // on unless it is turned off, and the same for all three tabs (aky, 2026-12-31)
+  const [watermark, setWatermark] = useState(true);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [chosen, setChosen] = useState<FixedPlacement | null>(null);
   const [size, setSize] = useState(0);
@@ -241,8 +243,9 @@ export default function App() {
       background,
       texture: texture === 'match' ? background : texture,
       lettering,
+      watermark,
     }),
-    [spot, palette, background, texture, lettering],
+    [spot, palette, background, texture, lettering, watermark],
   );
 
   const paintArt = useCallback(
@@ -266,10 +269,10 @@ export default function App() {
       if (run !== runRef.current) return;
       const photo = !isArt && bitmap;
       const job = photo
-        ? renderCaption({ bitmap: photo, text: words, placement, cropPos, hd, shuffle, texture: photoTexture })
+        ? renderCaption({ bitmap: photo, text: words, placement, cropPos, hd, shuffle, watermark, texture: photoTexture })
         : isArt
           ? paintArt(words, false)
-          : renderArt({ ...artInput(EXAMPLE), placement: 'center', lettering: 'serif', unsigned: true }, EXAMPLE_SIZE);
+          : renderArt({ ...artInput(EXAMPLE), placement: 'center', lettering: 'serif', watermark: false }, EXAMPLE_SIZE);
       lastRender.current = job;
       try {
         const out = await job;
@@ -291,7 +294,7 @@ export default function App() {
       }
     }, 120);
     return () => window.clearTimeout(timer);
-  }, [isArt, isConvo, paintArt, bitmap, photoKey, words, placement, cropPos, hd, shuffle, photoTexture, artInput, palette, background, texture, lettering]);
+  }, [isArt, isConvo, paintArt, bitmap, photoKey, words, placement, cropPos, hd, shuffle, watermark, photoTexture, artInput, palette, background, texture, lettering]);
 
   // Free memory if the page is closed
   useEffect(() => {
@@ -327,7 +330,7 @@ export default function App() {
 
   /** Your photo with its caption, at full detail. */
   const photoFinal = (lossless: boolean) =>
-    renderCaption({ bitmap: bitmap!, text, placement, cropPos, hd, shuffle, texture: photoTexture, fine: true, lossless }).then(
+    renderCaption({ bitmap: bitmap!, text, placement, cropPos, hd, shuffle, watermark, texture: photoTexture, fine: true, lossless }).then(
       (o) => o.blob,
     );
 
@@ -617,6 +620,10 @@ export default function App() {
                   <span>Export at 1080 × 1080 or bigger</span>
                 </label>
               )}
+              <label className="toggle">
+                <input type="checkbox" checked={watermark} onChange={(e) => setWatermark(e.target.checked)} />
+                <span>Add the watermark</span>
+              </label>
 
               <div className="actions">
                 <button type="button" className="btn primary" onClick={() => void save()} disabled={!resultUrl || waiting} aria-busy={waiting}>

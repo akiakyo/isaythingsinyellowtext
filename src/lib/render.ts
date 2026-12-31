@@ -61,6 +61,8 @@ export interface RenderInput {
   hd: boolean;
   /** With placement "auto": 0 = best spot, 1 = next best, and so on. */
   shuffle: number;
+  /** Signs the picture at the bottom. */
+  watermark: boolean;
   /** Copying keeps every pixel: a PNG without the JPEG crunch. */
   lossless?: boolean;
   /** What the letters are made of. null is the plain yellow. */
@@ -404,7 +406,7 @@ export async function renderCaption(input: RenderInput): Promise<RenderOutput> {
     free(sh, shBlur, tight);
   }
 
-  await drawWatermark(base);
+  if (input.watermark) await drawWatermark(base);
 
   const blob = await new Promise<Blob>((resolve, reject) =>
     base.toBlob((b) => (b ? resolve(b) : reject(new Error('Export failed'))), input.lossless ? 'image/png' : 'image/jpeg', texture ? TEXTURE_QUALITY : JPEG_QUALITY),

@@ -87,8 +87,8 @@ export interface ArtInput {
   background: ArtStyle;
   texture: ArtStyle;
   lettering: Lettering;
-  /** The example on the photo tab has no watermark. */
-  unsigned?: boolean;
+  /** Signs the picture at the bottom. */
+  watermark: boolean;
 }
 
 export async function renderArt(input: ArtInput, size = ART_SIZE, lossless = false): Promise<Blob> {
@@ -106,13 +106,13 @@ export async function renderArt(input: ArtInput, size = ART_SIZE, lossless = fal
       ? { alpha: letters.alpha, px: letters.px, style: input.texture, color: palette.text, edge: palette.edge }
       : undefined,
   });
-  const sign = input.unsigned ? undefined : drawWatermark;
+  const sign = input.watermark ? drawWatermark : undefined;
   return lossless
     ? toBlob(pixels, size, 'image/png', undefined, letters?.emoji, sign)
     : toBlob(pixels, size, 'image/jpeg', 0.92, letters?.emoji, sign);
 }
 
-export interface ConvoInput extends Omit<ArtInput, 'text' | 'placement' | 'unsigned'> {
+export interface ConvoInput extends Omit<ArtInput, 'text' | 'placement'> {
   messages: Message[];
 }
 
@@ -138,7 +138,7 @@ export async function renderConvo(input: ConvoInput, size = ART_SIZE, lossless =
   });
   const finish = async (canvas: HTMLCanvasElement) => {
     drawConvo(canvas, layout, palette, lettering);
-    await drawWatermark(canvas);
+    if (input.watermark) await drawWatermark(canvas);
   };
   return lossless
     ? toBlob(pixels, size, 'image/png', undefined, [], finish)
