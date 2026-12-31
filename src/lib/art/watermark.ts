@@ -10,7 +10,7 @@ const GAP = 6;
 /** From the bottom edge of the picture to the middle of the line. */
 const UP = 34;
 /** Faint, so the words stay the main thing (aky, 2026-12-31). */
-const OPACITY = 0.5;
+const OPACITY = 0.3;
 
 let logoPromise: Promise<HTMLImageElement | null> | null = null;
 function loadLogo() {
