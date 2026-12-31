@@ -78,8 +78,8 @@ export default function App() {
   const [shuffle, setShuffle] = useState(0);
   const [cropPos, setCropPos] = useState(0.5);
   const [hd, setHd] = useState(true);
-  // on unless it is turned off, and the same for all three tabs (aky, 2026-12-31)
-  const [watermark, setWatermark] = useState(true);
+  // off unless it is turned on, and the same for all three tabs (aky, 2026-12-31)
+  const [watermark, setWatermark] = useState(false);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [chosen, setChosen] = useState<FixedPlacement | null>(null);
   const [size, setSize] = useState(0);
