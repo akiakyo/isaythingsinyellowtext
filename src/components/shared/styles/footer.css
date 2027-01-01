@@ -1,0 +1,58 @@
+/* the end of every page: the site, the terms and the privacy policy */
+.footer {
+  display: grid;
+  justify-items: center;
+  font-size: 0.875rem;
+  color: var(--soft);
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 20px;
+}
+
+.footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.footer a,
+.credit-note a {
+  color: var(--soft);
+  text-underline-offset: 3px;
+}
+
+.credit-note {
+  text-wrap: balance;
+  text-align: center;
+}
+
+.credit-note a {
+  color: var(--yellow);
+}
+
+.footer a:focus-visible,
+.credit-note a:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .footer a:hover {
+    color: var(--yellow);
+  }
+}
+
+.footer-by {
+  margin: 4px 0 0;
+}
+
+.heart {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.12em;
+  fill: var(--yellow);
+}

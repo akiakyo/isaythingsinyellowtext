@@ -5,4 +5,7 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   base: './',
   plugins: [react()],
+  build: {
+    rollupOptions: { input: ['index.html', 'terms.html', 'privacy.html'] },
+  },
 })

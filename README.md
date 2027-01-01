@@ -10,7 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://isaythingsinyellowtext.vercel.app"><b>isaythingsinyellowtext.vercel.app</b></a>
+  <a href="https://isaythingsinyellowtext.vercel.app"><b>isaythingsinyellowtext.vercel.app</b></a><br>
+  Made for the Facebook page <a href="https://facebook.com/igisaythingsinyellowtext">i say things in yellow text</a>
 </p>
 
 | Your Photo | Art Background | Convo |
@@ -42,9 +43,15 @@ More from Art Background:
 
 Save, copy or share the result. Copy Image gives a lossless PNG. The watermark is off unless you turn it on.
 
-## Your photo stays yours
+## Terms of Use
 
-Everything runs in your browser and there is no backend. Your photo is never uploaded. It is removed from the page when you save, share or tap Remove Photo.
+**Always credit [i say things in yellow text](https://facebook.com/igisaythingsinyellowtext)** when you post or share something you made here, even if the image has no watermark. Write it in your caption, and tag or link the page where you can.
+
+Your words and photos stay yours. Only use photos you have permission to use, and don't use the site to harass or impersonate anyone. Read the full [Terms of Use](https://isaythingsinyellowtext.vercel.app/terms.html).
+
+## Privacy Policy
+
+Everything runs in your browser and there is no backend. Your photos and words are never uploaded, and there are no accounts, cookies or tracking. A photo is removed from the page when you save, share or tap Remove Photo. Read the full [Privacy Policy](https://isaythingsinyellowtext.vercel.app/privacy.html).
 
 ## Run it
 
@@ -61,6 +68,7 @@ npm run dev
 | --- | --- |
 | `src/App.tsx` | The page and everything you can do on it |
 | `src/components/` | Pickers, the convo editor and the painted wall behind the site |
+| `terms.html`, `privacy.html` | The Terms of Use and Privacy Policy pages |
 | `src/lib/render.ts` | Photo captions: crop, line breaks, placement, shadows, export |
 | `src/lib/art/` | The painter: styles, textures, lettering and chat bubbles. It runs in a worker so typing stays smooth |
 | `src/lib/canvas/` | The thin serif and the blur, shared by photos and art |
@@ -76,3 +84,7 @@ To change the photo look, start with the constants at the top of `src/lib/render
 | Liberation Serif | Photo captions and typed letters | [SIL OFL 1.1](src/assets/LiberationSerif-LICENSE.txt) |
 | Coming Soon | Handwritten letters | [Apache 2.0](src/assets/ComingSoon-LICENSE.txt) |
 | Tinos Bold | Typed chat bubbles and texture previews | [See license](src/assets/Tinos-LICENSE.txt) |
+
+---
+
+<p align="center">Built with ❤️ by <a href="https://github.com/akiakyo">akiakyo</a></p>

@@ -5,6 +5,7 @@ import { renderCaption, type FixedPlacement, type Placement } from './lib/render
 import { canCopyImage, copyImage, inClaudeArtifact, prepareSave, saveImage } from './lib/save';
 import { ConvoEditor, newRow, type Row } from './components/convo/ConvoEditor';
 import { ArtControls, type Texture } from './components/art/ArtControls';
+import { CreditNote, Footer } from './components/shared/Footer';
 import { PhotoTexture } from './components/photo/PhotoTexture';
 import { Backdrop } from './components/shared/Backdrop';
 import { ART_SIZE, renderArt, renderConvo } from './lib/art/client';
@@ -642,6 +643,7 @@ export default function App() {
                 )}
               </div>
               {messages}
+              <CreditNote />
               {!isArt && (
                 <button type="button" className="link start-over" onClick={() => clearAll(null)}>
                   Remove Photo
@@ -656,6 +658,7 @@ export default function App() {
               : 'Your photo stays on your device. It is never uploaded, and it is removed when you save, share or tap Remove Photo.'}
           </p>
         </main>
+        <Footer />
       </div>
     </>
   );
