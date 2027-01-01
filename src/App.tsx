@@ -328,9 +328,9 @@ export default function App() {
 
   const title = isConvo ? `convo ${rows.find((r) => r.text.trim())?.text ?? ''}` : text;
 
-  /** Your photo with its caption, at full detail. */
-  const photoFinal = (lossless: boolean) =>
-    renderCaption({ bitmap: bitmap!, text, placement, cropPos, hd, shuffle, watermark, texture: photoTexture, fine: true, lossless }).then(
+  /** Your photo with its caption, without the JPEG crunch, for copying. */
+  const photoFinal = () =>
+    renderCaption({ bitmap: bitmap!, text, placement, cropPos, hd, shuffle, watermark, texture: photoTexture, lossless: true }).then(
       (o) => o.blob,
     );
 
@@ -349,7 +349,7 @@ export default function App() {
     setNotice(null);
     setWorking('save');
     try {
-      const blob = isArt ? await paintFinal() : photoTexture && text.trim() ? await photoFinal(false) : blobRef.current;
+      const blob = isArt ? await paintFinal() : blobRef.current;
       const outcome = await saveImage(blob, fileName(title, blob.type));
       if (outcome === 'saved') {
         if (isArt) setNotice('Saved.');
@@ -370,7 +370,7 @@ export default function App() {
     setNotice(null);
     setWorking('copy');
     // handed over as a promise, because browsers want the clipboard asked for right at the tap
-    const full = isArt ? paintFinal() : photoFinal(true);
+    const full = isArt ? paintFinal() : photoFinal();
     const ok = await copyImage(full);
     setWorking(null);
     if (ok) {

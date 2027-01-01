@@ -29,8 +29,8 @@ const CONDENSE = 0.86;
 const YELLOW = '#FFD600';
 const SHADOW = 'rgb(15,15,25)';
 const JPEG_QUALITY = 0.72;
-/** The crunch would smear a texture, so textured captions get less of it. */
-const TEXTURE_QUALITY = 0.92;
+/** Blur on the letters. */
+const SOFT = 1.4;
 const MAX_LINES = 3;
 
 let fontPromise: Promise<void> | null = null;
@@ -67,8 +67,6 @@ export interface RenderInput {
   lossless?: boolean;
   /** What the letters are made of. null is the plain yellow. */
   texture: ArtStyle | null;
-  /** Paints the texture at full detail. The preview is quicker without it. */
-  fine?: boolean;
 }
 
 export interface RenderOutput {
@@ -246,18 +244,29 @@ function drawText(
   ctx.restore();
 }
 
-let filterOk: boolean | null = null;
-function canFilter(): boolean {
-  if (filterOk === null) {
-    try {
-      const c = document.createElement('canvas').getContext('2d');
-      if (c) c.filter = 'blur(2px)';
-      filterOk = !!c && c.filter === 'blur(2px)';
-    } catch {
-      filterOk = false;
-    }
-  }
-  return filterOk;
+/** Asks the prototype, because setting a filter on a context always seems to work. */
+const canFilter = () => 'filter' in CanvasRenderingContext2D.prototype;
+
+/** Draws a layer of many colours blurred. Without canvas filters it adds up shifted copies, across and then down. */
+function softenInto(ctx: CanvasRenderingContext2D, src: HTMLCanvasElement, sigma: number) {
+  if (canFilter()) return blurInto(ctx, src, sigma, '');
+  const steps = [-3, -2, -1, 0, 1, 2, 3].map((n) => n * 0.8);
+  const weights = steps.map((d) => Math.exp((-d * d) / 2));
+  const total = weights.reduce((a, b) => a + b);
+  const pass = (from: HTMLCanvasElement, dx: number, dy: number) => {
+    const to = makeCanvas(src.width);
+    const tctx = to.getContext('2d')!;
+    tctx.globalCompositeOperation = 'lighter';
+    steps.forEach((d, i) => {
+      tctx.globalAlpha = weights[i] / total;
+      tctx.drawImage(from, d * dx, d * dy);
+    });
+    return to;
+  };
+  const across = pass(src, sigma, 0);
+  const both = pass(across, 0, sigma);
+  ctx.drawImage(both, 0, 0);
+  free(across, both);
 }
 
 /** Draws a single-colour layer blurred. Uses canvas filters, or a shadow trick on older Safari. */
@@ -302,12 +311,12 @@ function free(...cs: HTMLCanvasElement[]) {
  * Draws the words in a texture. They are drawn in white and again in black: what changes is
  * lettering, and what doesn't is emoji, which keep their own colors.
  */
-async function drawTextured(ctx: CanvasRenderingContext2D, S: number, L: Layout, o: Origin, style: ArtStyle, fine: boolean) {
+async function drawTextured(ctx: CanvasRenderingContext2D, S: number, L: Layout, o: Origin, style: ArtStyle) {
   const pad = L.px * 0.4;
   const side = Math.max(L.blockW, L.blockH) + pad * 2;
   const left = o.x - pad;
   const top = o.y - pad;
-  const size = Math.max(1, Math.round(Math.min(side, (side / S) * Math.max(1080, fine ? 2160 : 0))));
+  const size = Math.max(1, Math.round(Math.min(side, (side / S) * 1080)));
   const read = (color: string) => {
     const c = makeCanvas(size);
     const cx = c.getContext('2d', { willReadFrequently: true })!;
@@ -322,8 +331,7 @@ async function drawTextured(ctx: CanvasRenderingContext2D, S: number, L: Layout,
       blockW: L.blockW * z,
       blockH: L.blockH * z,
     };
-    // a little bolder than the plain look, so there is room for the texture
-    drawText(cx, small, { ...o, x: pad * z, y: pad * z }, color, 0, 0, small.px * 0.035);
+    drawText(cx, small, { ...o, x: pad * z, y: pad * z }, color);
     const image = cx.getImageData(0, 0, size, size);
     free(c);
     return image;
@@ -394,22 +402,20 @@ export async function renderCaption(input: RenderInput): Promise<RenderOutput> {
     drawText(tight.getContext('2d')!, L, o, '#000', 2 * k, 3 * k);
     blurInto(bctx, tight, 2 * k, '#000', 0.5);
 
-    // 3) the yellow text, slightly soft
-    if (texture) await drawTextured(bctx, S, L, o, texture, !!input.fine);
-    else {
-      const yellow = makeCanvas(S);
-      drawText(yellow.getContext('2d')!, L, o, YELLOW);
-      blurInto(bctx, yellow, 1.4 * k, YELLOW);
-      free(yellow);
-    }
+    // 3) the yellow text, slightly soft. Textures get the same blur as the classic look (aky, 2027-01-01)
+    const letters = makeCanvas(S);
+    const lctx = letters.getContext('2d')!;
+    if (texture) await drawTextured(lctx, S, L, o, texture);
+    else drawText(lctx, L, o, YELLOW);
+    softenInto(bctx, letters, SOFT * k);
 
-    free(sh, shBlur, tight);
+    free(sh, shBlur, tight, letters);
   }
 
   if (input.watermark) await drawWatermark(base);
 
   const blob = await new Promise<Blob>((resolve, reject) =>
-    base.toBlob((b) => (b ? resolve(b) : reject(new Error('Export failed'))), input.lossless ? 'image/png' : 'image/jpeg', texture ? TEXTURE_QUALITY : JPEG_QUALITY),
+    base.toBlob((b) => (b ? resolve(b) : reject(new Error('Export failed'))), input.lossless ? 'image/png' : 'image/jpeg', JPEG_QUALITY),
   );
   free(base);
   return { blob, placement: chosen, size: S };

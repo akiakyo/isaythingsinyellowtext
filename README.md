@@ -14,7 +14,7 @@ Built with React + TypeScript + Vite. Everything runs in the browser. There is n
 - **The yellow text look.** Times New Roman style serif (bundled Liberation Serif, so it looks the same on every phone), squeezed to 86% width, yellow `#FFD600`, slightly soft, with a big diffuse drop shadow, a tight shadow and a light JPEG crunch.
 - **Text position.** Center, top left, top right, bottom left or bottom right. **Auto** picks the darkest, calmest spot, and "Try Another Spot" cycles through the others.
 - **Line breaks.** Long captions wrap on their own into balanced lines, up to 3, shrinking a little if needed. Press Enter to break a line yourself.
-- **Text textures on photos.** The classic plain yellow, or the same ten textures as the art images.
+- **Text textures on photos.** The classic plain yellow, or the same ten textures as the art images, with the same thin letters, blur and JPEG crunch as the classic.
 - **HD photo export.** 1080 × 1080 or bigger (toggle).
 - **Temporary photos.** The photo is decoded in memory only. It is never uploaded, never put in localStorage, and is closed and removed from the page after **Save**, **Share** or **Remove Photo**.
 
