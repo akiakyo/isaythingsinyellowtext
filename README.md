@@ -43,7 +43,7 @@ npm run preview  # preview the build
 | `src/App.tsx` | The UI and the temporary-image handling. |
 | `src/index.css` | Styles. |
 
-To tweak the look, change the constants at the top of `render.ts` (`YELLOW`, `JPEG_QUALITY`, `MAX_LINES`) `CONDENSE` in `canvas/serif.ts`, or the sizes inside `renderCaption`.
+To tweak the look, change the constants at the top of `render.ts` (`YELLOW`, `JPEG_QUALITY`, `MAX_LINES`), `CONDENSE` in `canvas/serif.ts`, or the sizes inside `renderCaption`.
 
 ## Font
 
