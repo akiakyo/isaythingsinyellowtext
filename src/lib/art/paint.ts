@@ -1,6 +1,6 @@
 import { FIELDS, oilFlow, tileAt } from './fields';
 import { blobs, clamp, grain, hash, sample, smooth, T1, T2 } from './noise';
-import { RAMPS, type ArtColor, type ArtStyle, type Edge, type Ramp, type Rgb } from './styles';
+import { RAMPS, type ArtColor, type Coat, type Edge, type Ramp, type Rgb } from './styles';
 
 /** Plain pixel work, no canvas, so it runs in a worker. */
 
@@ -9,12 +9,14 @@ export interface TextLayer {
   alpha: Uint8ClampedArray;
   /** Letter size in units of the 1080 square. */
   px: number;
-  style: ArtStyle;
+  style: Coat;
   color: ArtColor;
   /** Blue around the letters, for colors that are too close to each other. */
   edge?: Edge;
   /** Least coverage inside the shape, for things with words on top of them. */
   solid?: number;
+  /** Blurs the finished letters by this much, in units of the 1080 square. */
+  soft?: number;
 }
 
 export interface PaintJob {
@@ -24,7 +26,7 @@ export interface PaintJob {
   span: number;
   offset: number;
   /** null leaves the background plain. */
-  style: ArtStyle | null;
+  style: Coat;
   color: ArtColor;
   /** 1 is full texture. Lower is calmer. */
   strength: number;
@@ -214,6 +216,67 @@ function paintAround(out: Float32Array, job: PaintJob, text: TextLayer, mask: Fl
   }
 }
 
+/** Blurs painted letters, color and coverage together, and lays them over the picture. */
+function layLetters(out: Float32Array, rgb: Float32Array, cover: Float32Array, n: number, sigma: number) {
+  const r = Math.max(1, Math.ceil(sigma * 2.5));
+  const kernel = Array.from({ length: 2 * r + 1 }, (_, i) => Math.exp(-((i - r) ** 2) / (2 * sigma * sigma)));
+  const total = kernel.reduce((a, b) => a + b);
+  // only the box around the words needs work
+  let x0 = n;
+  let x1 = -1;
+  let y0 = n;
+  let y1 = -1;
+  for (let y = 0, i = 0; y < n; y++) {
+    for (let x = 0; x < n; x++, i++) {
+      if (!cover[i]) continue;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      y1 = y;
+    }
+  }
+  if (x1 < 0) return;
+  x0 = Math.max(0, x0 - r);
+  y0 = Math.max(0, y0 - r);
+  x1 = Math.min(n - 1, x1 + r);
+  y1 = Math.min(n - 1, y1 + r);
+  const w = x1 - x0 + 1;
+  const h = y1 - y0 + 1;
+  let a = new Float32Array(w * h * 4);
+  for (let y = 0, o = 0; y < h; y++) {
+    for (let x = 0; x < w; x++, o += 4) {
+      const i = (y + y0) * n + x + x0;
+      for (let j = 0; j < 3; j++) a[o + j] = rgb[i * 3 + j] * cover[i];
+      a[o + 3] = cover[i];
+    }
+  }
+  for (const down of [false, true]) {
+    const b = new Float32Array(a.length);
+    const step = (down ? w : 1) * 4;
+    for (let y = 0, o = 0; y < h; y++) {
+      for (let x = 0; x < w; x++, o += 4) {
+        const at = down ? y : x;
+        const end = down ? h : w;
+        for (let d = Math.max(-r, -at); d <= r && at + d < end; d++) {
+          const f = kernel[d + r] / total;
+          const q = o + d * step;
+          b[o] += a[q] * f;
+          b[o + 1] += a[q + 1] * f;
+          b[o + 2] += a[q + 2] * f;
+          b[o + 3] += a[q + 3] * f;
+        }
+      }
+    }
+    a = b;
+  }
+  for (let y = 0, o = 0; y < h; y++) {
+    for (let x = 0; x < w; x++, o += 4) {
+      const i = ((y + y0) * n + x + x0) * 3;
+      for (let j = 0; j < 3; j++) out[i + j] = out[i + j] * (1 - a[o + 3]) + a[o + j];
+    }
+  }
+}
+
 function paintText(out: Float32Array, job: PaintJob, text: TextLayer, cover?: Float32Array) {
   const { size: n, span, offset } = job;
   const { px, style } = text;
@@ -229,6 +292,12 @@ function paintText(out: Float32Array, job: PaintJob, text: TextLayer, cover?: Fl
   };
 
   if (!cover) paintAround(out, job, text, mask);
+  if (!cover && text.soft) {
+    const rgb = new Float32Array(n * n * 3);
+    const letters = new Float32Array(n * n);
+    paintText(rgb, job, text, letters);
+    return layLetters(out, rgb, letters, n, text.soft * k);
+  }
 
   const inside = blur(mask, n, px * 0.03 * k);
   const oil = style === 'oil' ? oilTones(job, Math.max(4, px * 0.075), mask) : null;

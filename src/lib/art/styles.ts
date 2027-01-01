@@ -13,6 +13,8 @@ export const ART_STYLES = [
   { id: 'engrave', label: 'Engraving' },
 ] as const;
 export type ArtStyle = (typeof ART_STYLES)[number]['id'];
+/** null is plain: flat color, no texture. */
+export type Coat = ArtStyle | null;
 
 export type ArtColor = 'white' | 'yellow' | 'blue';
 

@@ -13,7 +13,7 @@ export function PhotoTexture({ value, onChange }: Props) {
   return (
     <fieldset className="field">
       <legend className="label">Text texture</legend>
-      <StylePicks name="photo-texture" kind="texture" value={value} palette={PALETTES[0]} onChange={onChange} className="picks-photo">
+      <StylePicks name="photo-texture" kind="texture" value={value} palette={PALETTES[0]} onChange={onChange} className="picks-eleven">
         <label className="pick">
           <input type="radio" name="photo-texture" className="sr-only" checked={value === null} onChange={() => onChange(null)} />
           <span className="pick-art pick-classic" aria-hidden="true">

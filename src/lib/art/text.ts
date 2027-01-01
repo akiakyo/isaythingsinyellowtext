@@ -1,14 +1,16 @@
 import boldUrl from '@fontsource/tinos/files/tinos-latin-700-normal.woff2';
 import boldExtUrl from '@fontsource/tinos/files/tinos-latin-ext-700-normal.woff2';
 import handUrl from '@fontsource/coming-soon/files/coming-soon-latin-400-normal.woff2';
+import { softenInto, makeCanvas, free } from '../canvas/blur';
+import { CONDENSE, fontStack, loadFont, SOFT } from '../canvas/serif';
 import type { FixedPlacement } from '../render';
 import { hash } from './noise';
 import type { Lettering } from './styles';
 
 /**
  * Lettering for the art images, small with open lines (aky, 2026-12-31). Handwritten is a thin
- * pen where no two letters sit quite the same. Typed is the Times-style serif of the photo
- * captions, but bold, because thin serifs leave no room for texture.
+ * pen where no two letters sit quite the same. Typed is the thin Times-style serif of the photo
+ * captions (aky, 2027-01-01). Chat bubbles and previews use its bold cut.
  */
 
 const FAMILY = 'IsayArtSerif';
@@ -24,11 +26,12 @@ const WORD_GAP = 0.34;
 let fontPromise: Promise<void> | null = null;
 export function loadArtFont(): Promise<void> {
   fontPromise ??= Promise.all([
+    loadFont().then(() => []),
     new FontFace(FAMILY, `url(${boldUrl})`, { weight: '700' }).load(),
     new FontFace(HAND, `url(${handUrl})`).load(),
     new FontFace(FAMILY, `url(${boldExtUrl})`, { weight: '700', unicodeRange: EXTENDED }).load(),
   ])
-    .then((faces) => faces.forEach((f) => document.fonts.add(f)))
+    .then((faces) => faces.flat().forEach((f) => document.fonts.add(f)))
     .catch(() => undefined);
   return fontPromise;
 }
@@ -52,6 +55,8 @@ export interface Emoji {
   x: number;
   y: number;
   px: number;
+  /** Squeezed in width, like the letters around it. */
+  squeeze?: number;
 }
 
 // the handwriting has no peso sign, so it is a P with two strokes through it
@@ -160,13 +165,17 @@ export function letterMask(text: string, placement: FixedPlacement, lettering: L
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-  ctx.scale(size / U, size / U);
+  // the typed letters are squeezed, so everything across is measured in wider units
+  const squeeze = lettering === 'serif' ? CONDENSE : 1;
+  const across = U / squeeze;
+  const margin = MARGIN / squeeze;
+  ctx.scale(size / across, size / U);
 
   const paragraphs = text
     .split('\n')
     .map((p) => p.trim().split(/\s+/).filter(Boolean))
     .filter((p) => p.length);
-  const width = placement === 'center' ? 800 : 640;
+  const width = (placement === 'center' ? 800 : 640) / squeeze;
   const tallest = 640;
 
   let px = SIZE;
@@ -176,7 +185,7 @@ export function letterMask(text: string, placement: FixedPlacement, lettering: L
       : ctx.measureText(line).width;
   let lines: string[] | null = null;
   for (; px > 14; px -= 2) {
-    ctx.font = font(px, lettering);
+    ctx.font = lettering === 'serif' ? fontStack(px) : font(px, lettering);
     lines = wrap(measure, paragraphs, width);
     if (lines && lines.length * px * LEADING[lettering] <= tallest) break;
   }
@@ -202,7 +211,7 @@ export function letterMask(text: string, placement: FixedPlacement, lettering: L
   const emoji: Emoji[] = [];
   lines.forEach((line, i) => {
     const w = measure(line);
-    const x = side === 'center' ? (U - w) / 2 : side === 'right' ? U - MARGIN - w : MARGIN;
+    const x = side === 'center' ? (across - w) / 2 : side === 'right' ? across - margin - w : margin;
     const y = top + box.actualBoundingBoxAscent + i * lead;
     if (lettering === 'hand' || isEmoji(line)) write(ctx, line, x, y, px, i, lettering, emoji);
     else ctx.fillText(line, x, y);
@@ -212,18 +221,22 @@ export function letterMask(text: string, placement: FixedPlacement, lettering: L
   const alpha = new Uint8ClampedArray(size * size);
   for (let i = 0; i < alpha.length; i++) alpha[i] = data[i * 4 + 3];
   canvas.width = canvas.height = 0;
-  return { alpha, px, emoji };
+  return { alpha, px, soft: px * SOFT, emoji: emoji.map((e) => ({ ...e, x: e.x * squeeze, squeeze })) };
 }
 
-/** Puts the emoji on top of the finished painting. */
+/** Puts the emoji on top of the finished painting, as soft as the letters. */
 export function drawEmoji(ctx: CanvasRenderingContext2D, emoji: Emoji[], size: number) {
-  ctx.save();
-  ctx.scale(size / U, size / U);
+  if (!emoji.length) return;
+  const layer = makeCanvas(size);
+  const lctx = layer.getContext('2d')!;
+  const k = size / U;
   for (const e of emoji) {
-    ctx.font = font(e.px);
-    ctx.fillText(e.letter, e.x, e.y);
+    lctx.setTransform(k * (e.squeeze ?? 1), 0, 0, k, e.x * k, e.y * k);
+    lctx.font = font(e.px);
+    lctx.fillText(e.letter, 0, 0);
   }
-  ctx.restore();
+  softenInto(ctx, layer, emoji[0].px * SOFT * k);
+  free(layer);
 }
 
 /** One big letter, for the texture previews. */

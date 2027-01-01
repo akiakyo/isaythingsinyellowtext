@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { backgroundThumb, textureThumb, THUMB_SIZE } from '../../lib/art/client';
-import { RAMPS, type ArtStyle, type Palette } from '../../lib/art/styles';
+import { RAMPS, type Coat, type Palette } from '../../lib/art/styles';
 
 interface Props {
   kind: 'background' | 'texture';
-  style: ArtStyle;
+  style: Coat;
   palette: Palette;
 }
 

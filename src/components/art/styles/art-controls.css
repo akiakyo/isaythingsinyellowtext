@@ -27,12 +27,12 @@
 }
 
 /* eleven choices, so rows of four on phones and six where there is room */
-.picks-photo {
+.picks-eleven {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 @media (min-width: 520px) {
-  .picks-photo {
+  .picks-eleven {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }

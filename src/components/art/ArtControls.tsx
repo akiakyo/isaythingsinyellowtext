@@ -3,24 +3,24 @@ import {
   PALETTES,
   RAMPS,
   type ArtColor,
-  type ArtStyle,
+  type Coat,
   type Lettering,
   type Palette,
 } from '../../lib/art/styles';
 import { StylePicks } from './StylePicks';
 import './styles/art-controls.css';
 
-export type Texture = ArtStyle | 'match';
+export type Texture = Coat | 'match';
 
 interface Props {
   palette: Palette;
-  background: ArtStyle;
+  background: Coat;
   texture: Texture;
   lettering: Lettering;
   /** What the texture goes on. */
   textureLabel: string;
   onPalette: (p: Palette) => void;
-  onBackground: (s: ArtStyle) => void;
+  onBackground: (s: Coat) => void;
   onTexture: (t: Texture) => void;
   onLettering: (l: Lettering) => void;
 }
@@ -76,7 +76,15 @@ export function ArtControls(props: Props) {
 
       <fieldset className="field">
         <legend className="label">Background</legend>
-        <StylePicks name="background" kind="background" value={background} palette={palette} onChange={onBackground} />
+        <StylePicks
+          name="background"
+          kind="background"
+          value={background}
+          palette={palette}
+          onChange={onBackground}
+          plain="Plain"
+          className="picks-eleven"
+        />
       </fieldset>
 
       <fieldset className="field">
@@ -95,6 +103,8 @@ export function ArtControls(props: Props) {
           value={texture === 'match' ? background : texture}
           palette={palette}
           onChange={onTexture}
+          plain="Classic"
+          className="picks-eleven"
         />
       </fieldset>
     </>

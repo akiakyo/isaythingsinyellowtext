@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from 'react';
 import logo from './assets/logo.png';
-import { loadFont, renderCaption, type FixedPlacement, type Placement } from './lib/render';
+import { loadFont } from './lib/canvas/serif';
+import { renderCaption, type FixedPlacement, type Placement } from './lib/render';
 import { canCopyImage, copyImage, inClaudeArtifact, prepareSave, saveImage } from './lib/save';
 import { ConvoEditor, newRow, type Row } from './components/convo/ConvoEditor';
 import { ArtControls, type Texture } from './components/art/ArtControls';
@@ -8,7 +9,7 @@ import { PhotoTexture } from './components/photo/PhotoTexture';
 import { Backdrop } from './components/shared/Backdrop';
 import { ART_SIZE, renderArt, renderConvo } from './lib/art/client';
 import type { Message } from './lib/art/convo';
-import { PALETTES, type ArtStyle, type Lettering } from './lib/art/styles';
+import { PALETTES, type ArtStyle, type Coat, type Lettering } from './lib/art/styles';
 import { blobFromSrc, imageSrcFrom, PasteError, readClipboardImage } from './lib/input/clipboard';
 
 const PLACEMENTS: { id: Placement; label: string }[] = [
@@ -94,7 +95,7 @@ export default function App() {
 
   const [mode, setMode] = useState<Mode>('photo');
   const [palette, setPalette] = useState(PALETTES[0]);
-  const [background, setBackground] = useState<ArtStyle>('oil');
+  const [background, setBackground] = useState<Coat>('oil');
   const [texture, setTexture] = useState<Texture>('match');
   // what the words on a photo are made of; null is the plain yellow
   const [photoTexture, setPhotoTexture] = useState<ArtStyle | null>(null);

@@ -1,6 +1,6 @@
 import type { FixedPlacement } from '../render';
 import type { PaintJob } from './paint';
-import type { ArtColor, ArtStyle, Lettering, Palette } from './styles';
+import type { ArtColor, ArtStyle, Coat, Lettering, Palette } from './styles';
 import { bubbleMask, drawConvo, layoutConvo, type Message } from './convo';
 import { drawEmoji, letterMask, loadArtFont, sampleLetter, type Emoji } from './text';
 import { drawWatermark } from './watermark';
@@ -84,8 +84,8 @@ export interface ArtInput {
   text: string;
   placement: FixedPlacement;
   palette: Palette;
-  background: ArtStyle;
-  texture: ArtStyle;
+  background: Coat;
+  texture: Coat;
   lettering: Lettering;
   /** Signs the picture at the bottom. */
   watermark: boolean;
@@ -103,7 +103,7 @@ export async function renderArt(input: ArtInput, size = ART_SIZE, lossless = fal
     color: palette.bg,
     strength: 0.6,
     text: letters
-      ? { alpha: letters.alpha, px: letters.px, style: input.texture, color: palette.text, edge: palette.edge }
+      ? { alpha: letters.alpha, px: letters.px, style: input.texture, color: palette.text, edge: palette.edge, soft: letters.soft, solid: 0.55 }
       : undefined,
   });
   const sign = input.watermark ? drawWatermark : undefined;
@@ -162,20 +162,20 @@ export async function paintLetters(alpha: Uint8ClampedArray, size: number, span:
 }
 
 /** The painted wall behind the site: always blue, and calm enough to read on. */
-export async function renderBackdrop(style: ArtStyle, size: number): Promise<Blob> {
+export async function renderBackdrop(style: Coat, size: number): Promise<Blob> {
   const pixels = await paintExtras({ size, span: 1080, offset: 0, style, color: 'blue', strength: 0.55 });
   return toBlob(pixels, size, 'image/jpeg', 0.85);
 }
 
 export const THUMB_SIZE = 144;
 
-export function backgroundThumb(style: ArtStyle, color: ArtColor): Promise<Pixels> {
+export function backgroundThumb(style: Coat, color: ArtColor): Promise<Pixels> {
   // paper needs a wider look, or its stacked sheets fall outside the preview
   const span = style === 'paper' || style === 'halftone' ? 1080 : 380;
   return paintExtras({ size: THUMB_SIZE, span, offset: (1080 - span) / 2, style, color, strength: 0.8 });
 }
 
-export async function textureThumb(style: ArtStyle, palette: Palette): Promise<Pixels> {
+export async function textureThumb(style: Coat, palette: Palette): Promise<Pixels> {
   await loadArtFont();
   const span = 210;
   const px = 270;

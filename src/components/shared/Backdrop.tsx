@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { renderBackdrop } from '../../lib/art/client';
-import type { ArtStyle } from '../../lib/art/styles';
+import type { Coat as Style } from '../../lib/art/styles';
 import './styles/backdrop.css';
 
 interface Coat {
@@ -9,7 +9,7 @@ interface Coat {
 }
 
 /** The painted wall behind the site. Picking another style brushes a new coat over the old one. */
-export function Backdrop({ style }: { style: ArtStyle }) {
+export function Backdrop({ style }: { style: Style }) {
   const [coats, setCoats] = useState<Coat[]>([]);
   const nextId = useRef(0);
 
